@@ -7,7 +7,6 @@
 package com.farao_community.farao.gridcapa_core_cc.app.configuration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.ArrayList;
@@ -17,7 +16,6 @@ import java.util.List;
  * @author Ameni Walha {@literal <ameni.walha at rte-france.com>}
  */
 @Configuration
-@EnableConfigurationProperties
 @ConfigurationProperties("core-cc-runner")
 public class UrlWhitelistConfiguration {
     private final List<String> whitelist = new ArrayList<>();

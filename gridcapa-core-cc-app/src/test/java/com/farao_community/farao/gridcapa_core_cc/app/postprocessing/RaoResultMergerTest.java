@@ -11,6 +11,7 @@ import com.farao_community.farao.gridcapa.task_manager.api.TaskParameterDto;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCFileResource;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
+import com.farao_community.farao.gridcapa_core_cc.app.configuration.PisaHvdcConfiguration;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.UrlValidationService;
@@ -56,11 +57,15 @@ class RaoResultMergerTest {
     @Mock
     private MinioAdapter minioAdapter;
     @Mock
+    private PisaHvdcConfiguration pisaHvdcConfiguration;
+    @Mock
     private UrlValidationService urlValidationService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        Mockito.when(pisaHvdcConfiguration.getVirtualHubCodes())
+            .thenReturn(List.of("IT_PISA1", "FR_PISA1", "IT_PISA2", "FR_PISA2"));
     }
 
     private RaoResult getRaoResult(final String networkFileUrl,

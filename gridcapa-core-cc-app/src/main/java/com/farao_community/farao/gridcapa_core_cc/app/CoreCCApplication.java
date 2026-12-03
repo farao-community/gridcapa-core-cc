@@ -6,13 +6,17 @@
  */
 package com.farao_community.farao.gridcapa_core_cc.app;
 
+import com.farao_community.farao.gridcapa_core_cc.app.configuration.PisaHvdcConfiguration;
+import com.farao_community.farao.gridcapa_core_cc.app.configuration.UrlWhitelistConfiguration;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 /**
  * @author Mohamed BenRejeb {@literal <mohamed.ben-rejeb at rte-france.com>}
  */
 @SpringBootApplication
+@EnableConfigurationProperties({UrlWhitelistConfiguration.class, PisaHvdcConfiguration.class})
 public class CoreCCApplication {
 
     public static void main(String[] args) {

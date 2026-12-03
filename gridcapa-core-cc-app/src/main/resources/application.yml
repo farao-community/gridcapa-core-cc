@@ -2,3 +2,10 @@ spring:
   cloud:
     function:
       definition: request
+core-cc-runner:
+  pisa-hvdc:
+    virtual-hub-codes:
+      - "IT_PISA1"
+      - "FR_PISA1"
+      - "IT_PISA2"
+      - "FR_PISA2"

@@ -10,6 +10,7 @@ package com.farao_community.farao.gridcapa_core_cc.app.services;
 import com.farao_community.farao.gridcapa_core_cc.api.exception.CoreCCInternalException;
 import com.farao_community.farao.gridcapa_core_cc.api.exception.CoreCCInvalidDataException;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCFileResource;
+import com.farao_community.farao.gridcapa_core_cc.app.configuration.PisaHvdcConfiguration;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.RequestMessage;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.ResponseMessage;
@@ -63,14 +64,16 @@ import java.util.Set;
  */
 @Service
 public class FileImporter {
-    public static final String CRAC_CREATION_PARAMETERS_JSON = "/crac/cracCreationParameters.json";
+    private static final String CRAC_CREATION_PARAMETERS_JSON = "/crac/cracCreationParameters.json";
     private static final Logger LOGGER = LoggerFactory.getLogger(FileImporter.class);
 
     private final MinioAdapter minioAdapter;
+    private final PisaHvdcConfiguration pisaHvdcConfiguration;
     private final UrlValidationService urlValidationService;
 
-    public FileImporter(final MinioAdapter minioAdapter, final UrlValidationService urlValidationService) {
+    public FileImporter(final MinioAdapter minioAdapter, final PisaHvdcConfiguration pisaHvdcConfiguration, final UrlValidationService urlValidationService) {
         this.minioAdapter = minioAdapter;
+        this.pisaHvdcConfiguration = pisaHvdcConfiguration;
         this.urlValidationService = urlValidationService;
     }
 
@@ -133,6 +136,8 @@ public class FileImporter {
                 cracCreationParameters.getExtension(FbConstraintCracCreationParameters.class);
         fbConstraintCracCreationParameters.setTimestamp(targetProcessDateTime);
         fbConstraintCracCreationParameters.addHvdcElementsFromInternalHvdcs(virtualHubsConfiguration.getInternalHvdcs());
+        fbConstraintCracCreationParameters.addHvdcElementsFromVirtualHubs(virtualHubsConfiguration.getVirtualHubs(), pisaHvdcConfiguration.getVirtualHubCodes(), network);
+
         try (final InputStream cracInputStream = urlValidationService.openUrlStream(cbcoraUrl)) {
             return (FbConstraintCreationContext) new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
         } catch (final Exception e) {

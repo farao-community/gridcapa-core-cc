@@ -218,9 +218,13 @@ class CoreCCPreProcessServiceTest {
         final CoreCCFileResource dummyVirtualHubsFileResource = mock(CoreCCFileResource.class);
         final VirtualHubsConfiguration virtualHubsMock = mock(VirtualHubsConfiguration.class);
         Mockito.when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
-        final MarketArea marketArea = new MarketArea("SEM", "xxx", true, false, false, false, null, null, false, false);
+        final MarketArea marketArea = new MarketArea(
+            "SEM", "xxx", true, false, false, false, null, null, false, false
+        );
         Mockito.when(virtualHubsMock.getMarketAreas()).thenReturn(List.of(marketArea));
-        final VirtualHub virtualHub = new VirtualHub("SEM_CI", "xxx", true, false, "", marketArea, null, false, null, null, null);
+        final VirtualHub virtualHub = new VirtualHub(
+            "SEM_CI", "xxx", true, false, "", marketArea, null, false, null, null, null
+            );
         Mockito.when(virtualHubsMock.getVirtualHubs()).thenReturn(List.of(virtualHub));
         final TaskParameterDto taskParameterDto = new TaskParameterDto("USE_DC_CGM_INPUT", "BOOLEAN", "FALSE", "FALSE");
         final CoreCCRequest coreCCRequestEntity = new CoreCCRequest(
