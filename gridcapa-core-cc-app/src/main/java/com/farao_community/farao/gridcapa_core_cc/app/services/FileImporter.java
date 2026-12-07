@@ -86,6 +86,10 @@ public class FileImporter {
     public FbConstraintCreationContext importCrac(String cbcoraUrl, OffsetDateTime targetProcessDateTime, Network network, VirtualHubsConfiguration virtualHubsConfiguration) {
         CracCreationParameters cracCreationParameters = getCimCracCreationParameters();
         cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, new FbConstraintCracCreationParameters());
+        return importCracWithCreationParameters(cracCreationParameters, cbcoraUrl, targetProcessDateTime, network, virtualHubsConfiguration);
+    }
+
+    public FbConstraintCreationContext importCracWithCreationParameters(CracCreationParameters cracCreationParameters, String cbcoraUrl, OffsetDateTime targetProcessDateTime, Network network, VirtualHubsConfiguration virtualHubsConfiguration) {
         final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = cracCreationParameters.getExtension(FbConstraintCracCreationParameters.class);
         fbConstraintCracCreationParameters.setTimestamp(targetProcessDateTime);
         fbConstraintCracCreationParameters.setInternalHvdcs(virtualHubsConfiguration.getInternalHvdcs());
@@ -127,7 +131,7 @@ public class FileImporter {
         }
     }
 
-    CracCreationParameters getCimCracCreationParameters() {
+    public CracCreationParameters getCimCracCreationParameters() {
         LOGGER.info("Importing Crac Creation Parameters file: {}", CRAC_CREATION_PARAMETERS_JSON);
         return JsonCracCreationParameters.read(getClass().getResourceAsStream(CRAC_CREATION_PARAMETERS_JSON));
     }
