@@ -55,7 +55,7 @@ import java.util.Set;
 @Service
 public class FileImporter {
 
-    public static final String CRAC_CREATION_PARAMETERS_JSON = "/crac/cracCreationParameters.json";
+    private static final String CRAC_CREATION_PARAMETERS_JSON = "/crac/cracCreationParameters.json";
     private static final Logger LOGGER = LoggerFactory.getLogger(FileImporter.class);
     private final UrlValidationService urlValidationService;
 
@@ -83,14 +83,18 @@ public class FileImporter {
         }
     }
 
-    public FbConstraintCreationContext importCrac(String cbcoraUrl, OffsetDateTime targetProcessDateTime, Network network, VirtualHubsConfiguration virtualHubsConfiguration) {
+    public FbConstraintCreationContext importCrac(String cbcoraUrl, OffsetDateTime targetProcessDateTime,
+                                                  Network network, VirtualHubsConfiguration virtualHubsConfiguration) {
         CracCreationParameters cracCreationParameters = getCimCracCreationParameters();
         cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, new FbConstraintCracCreationParameters());
-        return importCracWithCreationParameters(cracCreationParameters, cbcoraUrl, targetProcessDateTime, network, virtualHubsConfiguration);
+        return importCrac(cracCreationParameters, cbcoraUrl, targetProcessDateTime, network, virtualHubsConfiguration);
     }
 
-    public FbConstraintCreationContext importCracWithCreationParameters(CracCreationParameters cracCreationParameters, String cbcoraUrl, OffsetDateTime targetProcessDateTime, Network network, VirtualHubsConfiguration virtualHubsConfiguration) {
-        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = cracCreationParameters.getExtension(FbConstraintCracCreationParameters.class);
+    public FbConstraintCreationContext importCrac(CracCreationParameters cracCreationParameters, String cbcoraUrl,
+                                                  OffsetDateTime targetProcessDateTime, Network network,
+                                                  VirtualHubsConfiguration virtualHubsConfiguration) {
+        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters =
+                cracCreationParameters.getExtension(FbConstraintCracCreationParameters.class);
         fbConstraintCracCreationParameters.setTimestamp(targetProcessDateTime);
         fbConstraintCracCreationParameters.setInternalHvdcs(virtualHubsConfiguration.getInternalHvdcs());
         try (InputStream cracInputStream = urlValidationService.openUrlStream(cbcoraUrl)) {

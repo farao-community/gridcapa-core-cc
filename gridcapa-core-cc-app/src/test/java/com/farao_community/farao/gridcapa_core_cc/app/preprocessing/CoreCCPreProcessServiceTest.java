@@ -8,7 +8,11 @@
 package com.farao_community.farao.gridcapa_core_cc.app.preprocessing;
 
 import com.farao_community.farao.gridcapa.task_manager.api.TaskParameterDto;
-import com.farao_community.farao.gridcapa_core_cc.api.resource.*;
+import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCFileResource;
+import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCRequest;
+import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoRequest;
+import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResult;
+import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.domain.CoreCCTaskParameters;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.Header;
@@ -47,10 +51,15 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * @author Daniel Thirion {@literal <daniel.thirion at rte-france.com>}
@@ -90,7 +99,8 @@ class CoreCCPreProcessServiceTest {
         // Setup CoreCCRequest and InternalCoreCCRequest
         final CoreCCFileResource dummyFileResource = mock(CoreCCFileResource.class);
         when(dummyFileResource.getUrl()).thenReturn("fakeUrl");
-        final TaskParameterDto taskParameterDto = new TaskParameterDto("USE_DC_CGM_INPUT", "BOOLEAN", "FALSE", "FALSE");
+        final TaskParameterDto taskParameterDto = new TaskParameterDto("USE_DC_CGM_INPUT", "BOOLEAN",
+                "FALSE", "FALSE");
         final CoreCCRequest coreCCRequestEntity = new CoreCCRequest(
                 "id", "current RunID", OffsetDateTime.now(), dummyFileResource, dummyFileResource, dummyFileResource,
                 dummyFileResource, dummyFileResource, dummyFileResource,
@@ -113,7 +123,8 @@ class CoreCCPreProcessServiceTest {
         // Setup CoreCCRequest and InternalCoreCCRequest
         final CoreCCFileResource dummyFileResource = mock(CoreCCFileResource.class);
         when(dummyFileResource.getUrl()).thenReturn("fakeUrl");
-        final TaskParameterDto taskParameterDto = new TaskParameterDto("USE_DC_CGM_INPUT", "BOOLEAN", "FALSE", "FALSE");
+        final TaskParameterDto taskParameterDto = new TaskParameterDto("USE_DC_CGM_INPUT", "BOOLEAN",
+                "FALSE", "FALSE");
         final CoreCCRequest coreCCRequestEntity = new CoreCCRequest(
                 "id", "current RunID", REQUEST_TIMESTAMP, dummyFileResource, null, dummyFileResource,
                 dummyFileResource, dummyFileResource, dummyFileResource,
@@ -183,7 +194,9 @@ class CoreCCPreProcessServiceTest {
         //
         verifyDefaultRaoRequest(coreCCRequest);
         // TODO : Fix test
-//        assertEquals("Error occurred while trying to import inputs at timestamp: 2024-06-25T06:00:00Z. Origin cause : Exception occurred while importing CRAC file: null", coreCCRequest.getHourlyRaoResult().getErrorMessage());
+//        String errorMsg = "Error occurred while trying to import inputs at timestamp: 2024-06-25T06:00:00Z. Origin cause : " +
+//                "Exception occurred while importing CRAC file: null";
+//        assertEquals(errorMsg, coreCCRequest.getHourlyRaoResult().getErrorMessage());
         assertEquals("2024-06-25T06:00:00Z", coreCCRequest.getHourlyRaoResult().getRaoRequestInstant());
     }
 
@@ -283,11 +296,13 @@ class CoreCCPreProcessServiceTest {
                                                 final String fileUrl,
                                                 final Path dcNetworkPath) {
         final ResponseMessage responseMessage = new ResponseMessage();
-        final com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Payload payloadResponse = new com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Payload();
+        final com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Payload payloadResponse =
+                new com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Payload();
         final ResponseItems responseItems = Mockito.mock(ResponseItems.class);
         responseMessage.setPayload(payloadResponse);
 
-        final CgmsAndXmlHeader cgmsAndXmlHeader = new CgmsAndXmlHeader(responseMessage, mockFiles ? List.of(dcNetworkPath) : new ArrayList<>());
+        final CgmsAndXmlHeader cgmsAndXmlHeader = new CgmsAndXmlHeader(responseMessage,
+                mockFiles ? List.of(dcNetworkPath) : new ArrayList<>());
         when(fileImporter.importCgmsZip(dummyFileResource)).thenReturn(cgmsAndXmlHeader);
         payloadResponse.setResponseItems(responseItems);
         final List<ResponseItem> responseItemList = new ArrayList<>();
