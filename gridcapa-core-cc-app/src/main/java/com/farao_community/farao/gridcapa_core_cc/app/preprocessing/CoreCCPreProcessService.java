@@ -245,8 +245,8 @@ public class CoreCCPreProcessService {
      * Add RA usage limits to crac creation parameters from Rao request parameters.
      * Parameters added are Max_cRA, Max_PST_cRA and Max_Topo_cRA. These parameters depend on the TSOs.
      */
-    private void updateCracCreationParametersFromRequest(final List<Property> raoRequestProperties,
-                                                         final CracCreationParameters cracCreationParameters) {
+    void updateCracCreationParametersFromRequest(final List<Property> raoRequestProperties,
+                                                 final CracCreationParameters cracCreationParameters) {
         final Map<String, Integer> maxRaPerTsoRequest = new HashMap<>();
         final Map<String, Integer> maxPstPerTsoRequest = new HashMap<>();
         final Map<String, Integer> maxTopoPerTsoRequest = new HashMap<>();
