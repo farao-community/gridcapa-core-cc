@@ -26,6 +26,12 @@ rao-runner-server:
 
 core-cc-runner:
   async-time-out: 600000 # 10min (10*60*1000)
+  pisa-hvdc:
+    virtual-hub-codes:
+      - "IT_PISA1"
+      - "FR_PISA1"
+      - "IT_PISA2"
+      - "FR_PISA2"
   whitelist:
     - file:/
     - http://minio:9000/

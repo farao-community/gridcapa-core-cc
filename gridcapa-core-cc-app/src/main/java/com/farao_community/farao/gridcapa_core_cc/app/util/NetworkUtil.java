@@ -75,17 +75,7 @@ public final class NetworkUtil {
         ));
     }
 
-    public static void applyWorkaround(final Network network) {
-        // work around until the problem of "Too many loads connected to this bus" is corrected
-        NetworkUtil.removeVirtualLoadsFromNetwork(network);
-        // work around until the problem of "Too many generators connected to this bus" is corrected
-        NetworkUtil.removeAlegroVirtualGeneratorsFromNetwork(network);
-        // work around until fictitious loads and generators are not created in groovy script anymore
-        NetworkUtil.removeFictitiousGeneratorsFromNetwork(network);
-        NetworkUtil.removeFictitiousLoadsFromNetwork(network);
-    }
-
-    private static void removeVirtualLoadsFromNetwork(final Network network) {
+    public static void removeVirtualLoadsFromNetwork(final Network network) {
         final List<String> virtualLoadsList = new ArrayList<>();
         network.getSubstationStream().forEach(substation -> substation.getVoltageLevels()
             .forEach(voltageLevel -> voltageLevel.getBusBreakerView().getBuses()
@@ -94,17 +84,17 @@ public final class NetworkUtil {
         virtualLoadsList.forEach(virtualLoad -> network.getLoad(virtualLoad).remove());
     }
 
-    private static void removeAlegroVirtualGeneratorsFromNetwork(final Network network) {
+    public static void removeAlegroVirtualGeneratorsFromNetwork(final Network network) {
         Optional.ofNullable(network.getGenerator(ALEGRO_GEN_BE)).ifPresent(Generator::remove);
         Optional.ofNullable(network.getGenerator(ALEGRO_GEN_DE)).ifPresent(Generator::remove);
     }
 
-    private static void removeFictitiousGeneratorsFromNetwork(final Network network) {
+    public static void removeFictitiousGeneratorsFromNetwork(final Network network) {
         final Set<String> generatorsToRemove = network.getGeneratorStream().filter(Generator::isFictitious).map(Generator::getId).collect(Collectors.toSet());
         generatorsToRemove.forEach(id -> network.getGenerator(id).remove());
     }
 
-    private static void removeFictitiousLoadsFromNetwork(final Network network) {
+    public static void removeFictitiousLoadsFromNetwork(final Network network) {
         final Set<String> loadsToRemove = network.getLoadStream().filter(Load::isFictitious).map(Load::getId).collect(Collectors.toSet());
         loadsToRemove.forEach(id -> network.getLoad(id).remove());
     }

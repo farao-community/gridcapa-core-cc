@@ -16,8 +16,8 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResult;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultStatus;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
+import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
-import com.farao_community.farao.gridcapa_core_cc.app.util.CoreNetworkImporterWrapper;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.glsk.commons.ZonalData;
 import com.powsybl.iidm.network.Network;
@@ -35,7 +35,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
@@ -59,6 +58,8 @@ class CoreCCPostProcessServiceTest {
     private FileExporterHelper fileExporterHelper;
     @Mock
     private RaoResultMerger raoResultMerger;
+    @Mock
+    private CoreUcteNetworkImporter coreUcteNetworkImporter;
 
     private InternalCoreCCRequest internalCoreCCRequest;
     private Network cgmNetwork;
@@ -75,7 +76,6 @@ class CoreCCPostProcessServiceTest {
     private final CoreCCFileResource raoParametersFile = new CoreCCFileResource("raoParameters.json", "http://path/to/raoParameters/file");
 
     private AutoCloseable openMocks;
-    private MockedStatic<CoreNetworkImporterWrapper> coreNetworkImporterWrapperMockedStatic;
 
     @BeforeEach
     void setUp() {
@@ -102,9 +102,10 @@ class CoreCCPostProcessServiceTest {
         final HourlyRaoRequest continentalHourlyRaoRequest = Mockito.mock(HourlyRaoRequest.class);
         Mockito.when(continentalHourlyRaoRequest.getRaoRequestInstant()).thenReturn(INSTANT);
 
-        coreNetworkImporterWrapperMockedStatic = Mockito.mockStatic(CoreNetworkImporterWrapper.class);
-        coreNetworkImporterWrapperMockedStatic.when(() -> CoreNetworkImporterWrapper.loadNetwork(pathToCgm)).thenReturn(cgmNetwork);
-        coreNetworkImporterWrapperMockedStatic.when(() -> CoreNetworkImporterWrapper.loadNetwork(pathToDcCgm)).thenReturn(dcCgmNetwork);
+        Mockito.when(coreUcteNetworkImporter.loadNetwork(Mockito.eq(pathToCgm), Mockito.any(VirtualHubsConfiguration.class)))
+            .thenReturn(cgmNetwork);
+        Mockito.when(coreUcteNetworkImporter.loadNetwork(Mockito.eq(pathToDcCgm), Mockito.any(VirtualHubsConfiguration.class)))
+            .thenReturn(dcCgmNetwork);
 
         Mockito.when(fileImporter.importCgmsZip(cgmFile)).thenReturn(cgmsAndXmlHeader);
         Mockito.when(cgmsAndXmlHeader.getNetworkPath(Mockito.any())).thenReturn(pathToCgm);
@@ -119,7 +120,6 @@ class CoreCCPostProcessServiceTest {
 
     @AfterEach
     void cleanUp() throws Exception {
-        coreNetworkImporterWrapperMockedStatic.close();
         openMocks.close();
     }
 

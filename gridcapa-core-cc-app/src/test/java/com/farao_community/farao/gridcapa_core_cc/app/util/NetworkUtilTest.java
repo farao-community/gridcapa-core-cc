@@ -29,7 +29,10 @@ class NetworkUtilTest {
 //        Assertions.assertThat(network.getGenerator("XLI_OB1A")).isNotNull();
 //        Assertions.assertThat(network.getGenerator("XLI_OB1B")).isNotNull();
 
-        NetworkUtil.applyWorkaround(network);
+        NetworkUtil.removeVirtualLoadsFromNetwork(network);
+        NetworkUtil.removeAlegroVirtualGeneratorsFromNetwork(network);
+        NetworkUtil.removeFictitiousGeneratorsFromNetwork(network);
+        NetworkUtil.removeFictitiousLoadsFromNetwork(network);
 
         Assertions.assertThat(network.getLoadStream().noneMatch(load -> load.getId().contains("_virtualLoad"))).isTrue();
         Assertions.assertThat(network.getLoadStream().noneMatch(load -> load.getLoadType() == LoadType.FICTITIOUS)).isTrue();

@@ -21,17 +21,17 @@ import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.Request
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Header;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Reply;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.ResponseMessage;
+import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
-import com.farao_community.farao.gridcapa_core_cc.app.util.CoreNetworkImporterWrapper;
 import com.farao_community.farao.gridcapa_core_cc.app.util.DataUtil;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NetworkUtil;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openrao.data.crac.api.CracCreationContext;
 import com.powsybl.openrao.data.crac.api.RaUsageLimits;
 import com.powsybl.openrao.data.crac.api.parameters.CracCreationParameters;
 import com.powsybl.openrao.data.crac.io.fbconstraint.parameters.FbConstraintCracCreationParameters;
+import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintCreationContext;
 import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import com.unicorn.request.request_payload.RequestItem;
 import jakarta.xml.bind.JAXBContext;
@@ -84,15 +84,18 @@ public class CoreCCPreProcessService {
             Pattern.compile("^(?<propertyType>" + MAX_PST_CRA + "|" + MAX_TOPO_CRA + "|" + MAX_CRA + ")_(?<country>[A-Z]+)$");
 
     private final Logger businessLogger;
+    private final CoreUcteNetworkImporter coreUcteNetworkImporter;
     private final FileImporter fileImporter;
     private final MinioAdapter minioAdapter;
     private final RaoParametersService raoParametersService;
 
     public CoreCCPreProcessService(final Logger businessLogger,
+                                   final CoreUcteNetworkImporter coreUcteNetworkImporter,
                                    final FileImporter fileImporter,
                                    final MinioAdapter minioAdapter,
                                    final RaoParametersService raoParametersService) {
         this.businessLogger = businessLogger;
+        this.coreUcteNetworkImporter = coreUcteNetworkImporter;
         this.fileImporter = fileImporter;
         this.minioAdapter = minioAdapter;
         this.raoParametersService = raoParametersService;
@@ -209,7 +212,7 @@ public class CoreCCPreProcessService {
 
         try {
             final Path cgmPath = resolveCgmPath(dcCgmsAndXmlHeader, utcInstant, cgmsAndXmlHeader, parameters);
-            final Network network = convertNetworkToIidm(cgmPath);
+            final Network network = convertNetworkToIidm(cgmPath, virtualHubsConfiguration);
 
             if (isSem) {
                 NetworkUtil.SEM_NETWORK_REDUCER.reduce(network);
@@ -299,8 +302,8 @@ public class CoreCCPreProcessService {
         return String.format(S_HOURLY_RAO_RESULTS, destinationKey);
     }
 
-    private Network convertNetworkToIidm(final Path cgmPath) {
-        return CoreNetworkImporterWrapper.loadNetwork(cgmPath);
+    private Network convertNetworkToIidm(final Path cgmPath, final VirtualHubsConfiguration virtualHubsConfiguration) {
+        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubsConfiguration);
     }
 
     String uploadIidmNetwork(final String destinationKey,
@@ -335,7 +338,7 @@ public class CoreCCPreProcessService {
         // Update Crac Parameters with RaoRequest input parameters
         updateCracCreationParametersFromRequest(raoRequestProperties, cracCreationParameters);
         cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, new FbConstraintCracCreationParameters());
-        final CracCreationContext cracCreationContext = fileImporter.importCbcora(
+        final FbConstraintCreationContext cracCreationContext = fileImporter.importCbcora(
             cracCreationParameters,
             coreCCRequest.getCbcora().url(),
             OffsetDateTime.parse(utcInstant.toString()),
@@ -462,5 +465,4 @@ public class CoreCCPreProcessService {
             throw new CoreCCInternalException("Exception occurred during RAO Request ACK export.", e);
         }
     }
-
 }

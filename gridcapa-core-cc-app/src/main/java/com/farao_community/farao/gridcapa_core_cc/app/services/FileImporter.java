@@ -26,6 +26,7 @@ import com.powsybl.iidm.network.Network;
 import com.powsybl.openrao.data.crac.api.Crac;
 import com.powsybl.openrao.data.crac.api.parameters.CracCreationParameters;
 import com.powsybl.openrao.data.crac.api.parameters.JsonCracCreationParameters;
+import com.powsybl.openrao.data.crac.io.commons.api.ElementaryCreationContext;
 import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintCreationContext;
 import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintImporter;
 import com.powsybl.openrao.data.crac.io.fbconstraint.parameters.FbConstraintCracCreationParameters;
@@ -38,6 +39,8 @@ import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import com.powsybl.openrao.virtualhubs.xml.XmlVirtualHubsConfiguration;
 import com.powsybl.sensitivity.SensitivityVariableSet;
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.builder.ToStringBuilder;
+import org.apache.commons.lang3.builder.ToStringStyle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -57,6 +60,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * @author Amira Kahya {@literal <amira.kahya at rte-france.com>}
@@ -139,10 +143,24 @@ public class FileImporter {
         fbConstraintCracCreationParameters.addHvdcElementsFromVirtualHubs(virtualHubsConfiguration.getVirtualHubs(), pisaHvdcConfiguration.getVirtualHubCodes(), network);
 
         try (final InputStream cracInputStream = urlValidationService.openUrlStream(cbcoraUrl)) {
-            return (FbConstraintCreationContext) new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
+            final FbConstraintCreationContext fbConstraintCreationContext = (FbConstraintCreationContext) new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
+
+            LOGGER.info("FbConstraint creation report: {}", fbConstraintCreationContext.getCreationReport().getReport());
+            final String branchCnecCreationContexts = formatCreationContexts(fbConstraintCreationContext.getBranchCnecCreationContexts());
+            LOGGER.info("BranchCnec creation contexts: [{}]", branchCnecCreationContexts);
+            final String remedialActionCreationContexts = formatCreationContexts(fbConstraintCreationContext.getRemedialActionCreationContexts());
+            LOGGER.info("RemedialAction creation contexts: [{}]", remedialActionCreationContexts);
+
+            return fbConstraintCreationContext;
         } catch (final Exception e) {
             throw new CoreCCInvalidDataException(String.format("Cannot download cbcora file from URL '%s'", cbcoraUrl), e);
         }
+    }
+
+    private static String formatCreationContexts(final List<? extends ElementaryCreationContext> creationContexts) {
+        return creationContexts.stream()
+            .map(e -> ToStringBuilder.reflectionToString(e, ToStringStyle.JSON_STYLE))
+            .collect(Collectors.joining(", "));
     }
 
     public CracCreationParameters getCimCracCreationParameters() {

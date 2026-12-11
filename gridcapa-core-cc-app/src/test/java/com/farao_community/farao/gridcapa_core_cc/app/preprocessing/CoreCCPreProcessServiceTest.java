@@ -21,6 +21,7 @@ import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.Header;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.Payload;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.RequestMessage;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.ResponseMessage;
+import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
@@ -100,16 +101,14 @@ class CoreCCPreProcessServiceTest {
 
     @InjectMocks
     private CoreCCPreProcessService coreCCPreProcessService;
-
     @Mock
     private Logger businessLogger;
-
+    @Mock
+    private CoreUcteNetworkImporter coreUcteNetworkImporter;
     @Mock
     private FileImporter fileImporter;
-
     @Mock
     private MinioAdapter minioAdapter;
-
     @Mock
     private RaoParametersService raoParametersService;
 
@@ -124,8 +123,8 @@ class CoreCCPreProcessServiceTest {
         when(dummyFileResource.url()).thenReturn("fakeUrl");
         final CoreCCFileResource dummyVirtualHubsFileResource = mock(CoreCCFileResource.class);
         final VirtualHubsConfiguration virtualHubsMock = mock(VirtualHubsConfiguration.class);
-        Mockito.when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
-        Mockito.when(raoParametersService.uploadJsonRaoParameters(any(), eq(virtualHubsMock), any()))
+        when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
+        when(raoParametersService.uploadJsonRaoParameters(any(), eq(virtualHubsMock), any()))
             .thenReturn("/path/to/virtualhubs_failed_url.xml");
         final TaskParameterDto taskParameterDto = new TaskParameterDto("USE_DC_CGM_INPUT", "BOOLEAN", "FALSE", "FALSE");
         final CoreCCRequest coreCCRequestEntity = new CoreCCRequest(
@@ -167,6 +166,8 @@ class CoreCCPreProcessServiceTest {
 
         prepareAndMockRaoRequest(dummyFileResource);
         prepareAndMockCgmsAndXmlHeader(dummyFileResource, true, networkFile, networkPath);
+        when(coreUcteNetworkImporter.loadNetwork(networkPath, virtualHubsMock)).thenReturn(network);
+
         mockCrac();
 
         coreCCPreProcessService.initializeTaskFromAutomatedLaunch(coreCCRequest);
@@ -185,7 +186,7 @@ class CoreCCPreProcessServiceTest {
         when(dummyFileResource.url()).thenReturn("fakeUrl");
         final CoreCCFileResource dummyVirtualHubsFileResource = mock(CoreCCFileResource.class);
         final VirtualHubsConfiguration virtualHubsMock = mock(VirtualHubsConfiguration.class);
-        Mockito.when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
+        when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
         final CoreCCRequest coreCCRequestEntity = new CoreCCRequest(
             "id", "current RunID", REQUEST_TIMESTAMP,
             dummyFileResource, dummyDCCgmFileResource, dummyFileResource, dummyFileResource, dummyFileResource, dummyFileResource,
@@ -201,6 +202,9 @@ class CoreCCPreProcessServiceTest {
         prepareAndMockRaoRequest(dummyFileResource);
         prepareAndMockCgmsAndXmlHeader(dummyFileResource, true, networkFile, networkPath);
         prepareAndMockCgmsAndXmlHeader(dummyDCCgmFileResource, true, dcNetworkFile, dcNetworkPath);
+        when(coreUcteNetworkImporter.loadNetwork(networkPath, virtualHubsMock)).thenReturn(network);
+        when(coreUcteNetworkImporter.loadNetwork(dcNetworkPath, virtualHubsMock)).thenReturn(network);
+
         mockCrac();
 
         coreCCPreProcessService.initializeTaskFromAutomatedLaunch(coreCCRequest);
@@ -217,15 +221,15 @@ class CoreCCPreProcessServiceTest {
         when(dummyFileResource.url()).thenReturn("fakeUrl");
         final CoreCCFileResource dummyVirtualHubsFileResource = mock(CoreCCFileResource.class);
         final VirtualHubsConfiguration virtualHubsMock = mock(VirtualHubsConfiguration.class);
-        Mockito.when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
+        when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
         final MarketArea marketArea = new MarketArea(
             "SEM", "xxx", true, false, false, false, null, null, false, false
         );
-        Mockito.when(virtualHubsMock.getMarketAreas()).thenReturn(List.of(marketArea));
+        when(virtualHubsMock.getMarketAreas()).thenReturn(List.of(marketArea));
         final VirtualHub virtualHub = new VirtualHub(
             "SEM_CI", "xxx", true, false, "", marketArea, null, false, null, null, null
             );
-        Mockito.when(virtualHubsMock.getVirtualHubs()).thenReturn(List.of(virtualHub));
+        when(virtualHubsMock.getVirtualHubs()).thenReturn(List.of(virtualHub));
         final TaskParameterDto taskParameterDto = new TaskParameterDto("USE_DC_CGM_INPUT", "BOOLEAN", "FALSE", "FALSE");
         final CoreCCRequest coreCCRequestEntity = new CoreCCRequest(
             "id", "current RunID", REQUEST_TIMESTAMP,
@@ -239,6 +243,8 @@ class CoreCCPreProcessServiceTest {
         when(raoParametersService.uploadJsonRaoParameters(any(), any(), any())).thenReturn(raoParametersFileUrl);
         prepareAndMockRaoRequest(dummyFileResource);
         prepareAndMockCgmsAndXmlHeader(dummyFileResource, true, networkFile, networkPath);
+        when(coreUcteNetworkImporter.loadNetwork(networkPath, virtualHubsMock)).thenReturn(network);
+
         mockCrac();
 
         coreCCPreProcessService.initializeTaskFromAutomatedLaunch(coreCCRequest);
@@ -257,7 +263,7 @@ class CoreCCPreProcessServiceTest {
         when(dummyFileResource.url()).thenReturn("fakeUrl");
         final CoreCCFileResource dummyVirtualHubsFileResource = mock(CoreCCFileResource.class);
         final VirtualHubsConfiguration virtualHubsMock = mock(VirtualHubsConfiguration.class);
-        Mockito.when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
+        when(fileImporter.importVirtualHubs(dummyVirtualHubsFileResource)).thenReturn(virtualHubsMock);
         final CoreCCRequest coreCCRequestEntity = new CoreCCRequest(
             "id", "current RunID", REQUEST_TIMESTAMP,
             dummyFileResource, dummyFileResource, dummyFileResource, dummyFileResource, dummyFileResource, dummyFileResource,
@@ -272,6 +278,7 @@ class CoreCCPreProcessServiceTest {
 
         prepareAndMockRaoRequest(dummyFileResource);
         prepareAndMockCgmsAndXmlHeader(dummyFileResource, true, networkFile, networkPath);
+        when(coreUcteNetworkImporter.loadNetwork(networkPath, virtualHubsMock)).thenReturn(network);
 
         coreCCPreProcessService.initializeTaskFromAutomatedLaunch(coreCCRequest);
 
@@ -380,7 +387,7 @@ class CoreCCPreProcessServiceTest {
         final Header header = new Header();
         header.setCorrelationID("ID");
         raoRequestMessage.setHeader(header);
-        Mockito.when(fileImporter.importRaoRequest(dummyFileResource.url())).thenReturn(raoRequestMessage);
+        when(fileImporter.importRaoRequest(dummyFileResource.url())).thenReturn(raoRequestMessage);
     }
 
     @ParameterizedTest
@@ -431,10 +438,10 @@ class CoreCCPreProcessServiceTest {
         final OffsetDateTime offsetDateTime = OffsetDateTime.of(2026, 10, 9, 0, 0, 0, 0, ZoneOffset.UTC);
         final Network dcNetwork = Network.read("core_sem_fake_network.uct", getClass().getResourceAsStream("/sem-integration/core_sem_fake_network.uct"));
         final InternalCoreCCRequest coreCCRequest = Mockito.mock(InternalCoreCCRequest.class);
-        Mockito.when(coreCCRequest.getCbcora()).thenReturn(new CoreCCFileResource("cbcora.xml", getClass().getResource("/sem-integration/cbcora.xml").getPath()));
-        Mockito.when(coreCCRequest.getRefProg()).thenReturn(new CoreCCFileResource("refprog.xml", "/sem-integration/refprog.xml"));
-        Mockito.when(coreCCRequest.getGlsk()).thenReturn(new CoreCCFileResource("glsk.xml", "/sem-integration/glsk.xml"));
-        Mockito.when(coreCCRequest.getVirtualHub()).thenReturn(new CoreCCFileResource("virtualhub.xml", "/sem-integration/virtualhub.xml"));
+        when(coreCCRequest.getCbcora()).thenReturn(new CoreCCFileResource("cbcora.xml", getClass().getResource("/sem-integration/cbcora.xml").getPath()));
+        when(coreCCRequest.getRefProg()).thenReturn(new CoreCCFileResource("refprog.xml", "/sem-integration/refprog.xml"));
+        when(coreCCRequest.getGlsk()).thenReturn(new CoreCCFileResource("glsk.xml", "/sem-integration/glsk.xml"));
+        when(coreCCRequest.getVirtualHub()).thenReturn(new CoreCCFileResource("virtualhub.xml", "/sem-integration/virtualhub.xml"));
         final CracCreationParameters cracCreationParameters = new CracCreationParameters();
         cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, new FbConstraintCracCreationParameters());
         cracCreationParameters.getExtension(FbConstraintCracCreationParameters.class).setTimestamp(offsetDateTime);
@@ -444,18 +451,20 @@ class CoreCCPreProcessServiceTest {
             cracCreationParameters,
             dcNetwork
         );
-        Mockito.when(fileImporter.importCbcora(any(), anyString(), any(), any(), any())).thenReturn(cracCreationContext);
+        when(fileImporter.importCbcora(any(), anyString(), any(), any(), any())).thenReturn(cracCreationContext);
         when(fileImporter.getCimCracCreationParameters()).thenReturn(Mockito.mock(CracCreationParameters.class));
         final Instant utcInstant = offsetDateTime.toInstant();
         final CgmsAndXmlHeader dcCgmsAndXmlHeader = Mockito.mock(CgmsAndXmlHeader.class);
         final Path dcCgmPath = Path.of(getClass().getResource("/sem-integration/core_sem_fake_network.uct").getPath());
-        Mockito.when(dcCgmsAndXmlHeader.getNetworkPath(utcInstant)).thenReturn(dcCgmPath);
+        when(dcCgmsAndXmlHeader.getNetworkPath(utcInstant)).thenReturn(dcCgmPath);
         final CgmsAndXmlHeader cgmsAndXmlHeader = null;
         final VirtualHubsConfiguration virtualHubsConfiguration = Mockito.mock(VirtualHubsConfiguration.class);
         final CoreCCTaskParameters parameters = new CoreCCTaskParameters(createTaskParametersList(true));
         final String destinationKey = "destinationKey";
         final String raoParametersFileUrl = "/sem-integration/rao-parameters.json";
         final String destinationPath = "path/to/destination";
+
+        when(coreUcteNetworkImporter.loadNetwork(dcCgmPath, virtualHubsConfiguration)).thenReturn(dcNetwork);
 
         final AtomicReference<byte[]> semNetworkInputStreamBytes = new AtomicReference<>();
         final AtomicReference<byte[]> continentalNetworkInputStreamBytes = new AtomicReference<>();
@@ -598,12 +607,12 @@ class CoreCCPreProcessServiceTest {
         // Given
         final OffsetDateTime offsetDateTime = OffsetDateTime.of(2026, 10, 9, 0, 0, 0, 0, ZoneOffset.UTC);
         final InternalCoreCCRequest coreCCRequest = Mockito.mock(InternalCoreCCRequest.class);
-        Mockito.when(coreCCRequest.getCbcora()).thenReturn(new CoreCCFileResource("cbcoraFilename", "cbcoraUrl"));
+        when(coreCCRequest.getCbcora()).thenReturn(new CoreCCFileResource("cbcoraFilename", "cbcoraUrl"));
 
         final FbConstraintCreationContext fbConstraintCreationContext = mock(FbConstraintCreationContext.class);
-        Mockito.when(fileImporter.importCbcora(any(), eq("cbcoraUrl"), any(), eq(network), any())).thenReturn(fbConstraintCreationContext);
+        when(fileImporter.importCbcora(any(), eq("cbcoraUrl"), any(), eq(network), any())).thenReturn(fbConstraintCreationContext);
         final Crac crac = mock(Crac.class);
-        Mockito.when(fbConstraintCreationContext.getCrac()).thenReturn(crac);
+        when(fbConstraintCreationContext.getCrac()).thenReturn(crac);
         Mockito.doAnswer(invocationOnMock -> {
             final OutputStream outputStream = invocationOnMock.getArgument(1);
             outputStream.write("This is a test".getBytes(StandardCharsets.UTF_8));
@@ -640,9 +649,9 @@ class CoreCCPreProcessServiceTest {
         requestMessage.setHeader(header);
         requestMessage.setPayload(new Payload());
         final InternalCoreCCRequest coreCCRequest = Mockito.mock(InternalCoreCCRequest.class);
-        Mockito.when(coreCCRequest.getTimestamp()).thenReturn(OffsetDateTime.now());
+        when(coreCCRequest.getTimestamp()).thenReturn(OffsetDateTime.now());
 
-        Mockito.when(minioAdapter.fileExists(any())).thenReturn(true);
+        when(minioAdapter.fileExists(any())).thenReturn(true);
 
         // When
         coreCCPreProcessService.sendRaoRequestAcknowledgment(coreCCRequest, "destinationKey", requestMessage);
@@ -668,10 +677,10 @@ class CoreCCPreProcessServiceTest {
         requestMessage.setHeader(header);
         requestMessage.setPayload(new Payload());
         final InternalCoreCCRequest coreCCRequest = Mockito.mock(InternalCoreCCRequest.class);
-        Mockito.when(coreCCRequest.getTimestamp()).thenReturn(offsetDateTime);
-        Mockito.when(coreCCRequest.getVersion()).thenReturn(5);
+        when(coreCCRequest.getTimestamp()).thenReturn(offsetDateTime);
+        when(coreCCRequest.getVersion()).thenReturn(5);
 
-        Mockito.when(minioAdapter.fileExists(any())).thenReturn(false);
+        when(minioAdapter.fileExists(any())).thenReturn(false);
 
         // When
         coreCCPreProcessService.sendRaoRequestAcknowledgment(coreCCRequest, "destinationKey", requestMessage);

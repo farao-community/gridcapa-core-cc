@@ -11,8 +11,8 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResult;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultStatus;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
+import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
-import com.farao_community.farao.gridcapa_core_cc.app.util.CoreNetworkImporterWrapper;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.glsk.commons.ZonalData;
 import com.powsybl.iidm.network.Network;
@@ -39,13 +39,16 @@ import static com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoR
 public class CoreCCPostProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(CoreCCPostProcessService.class);
 
+    private final CoreUcteNetworkImporter coreUcteNetworkImporter;
     private final FileImporter fileImporter;
     private final FileExporterHelper fileExporterHelper;
     private final RaoResultMerger raoResultMerger;
 
-    public CoreCCPostProcessService(final FileImporter fileImporter,
+    public CoreCCPostProcessService(final CoreUcteNetworkImporter coreUcteNetworkImporter,
+                                    final FileImporter fileImporter,
                                     final FileExporterHelper fileExporterHelper,
                                     final RaoResultMerger raoResultMerger) {
+        this.coreUcteNetworkImporter = coreUcteNetworkImporter;
         this.fileImporter = fileImporter;
         this.fileExporterHelper = fileExporterHelper;
         this.raoResultMerger = raoResultMerger;
@@ -81,18 +84,18 @@ public class CoreCCPostProcessService {
     private void initialisePostProcessingData(final CoreCCPostProcessingData postProcessingData) {
         final InternalCoreCCRequest coreCCRequest = postProcessingData.getRequest();
 
+        final VirtualHubsConfiguration virtualHubsConfiguration = fileImporter.importVirtualHubs(coreCCRequest.getVirtualHub());
+        postProcessingData.setVirtualHubsConfiguration(virtualHubsConfiguration);
+
         // Full AC network will be needed for network export
-        final Network acNetwork = importNetworkFromZip(coreCCRequest.getCgm(), postProcessingData.getRaoRequestInstant());
+        final Network acNetwork = importNetworkFromZip(coreCCRequest.getCgm(), postProcessingData.getRaoRequestInstant(), virtualHubsConfiguration);
         final String initialAcNetworkVariantId = acNetwork.getVariantManager().getWorkingVariantId();
         postProcessingData.setAcNetwork(acNetwork);
         postProcessingData.setInitialAcNetworkVariantId(initialAcNetworkVariantId);
 
         // Full DC network will be needed to import CBCORA and GLSK in case of RAO results merging
-        final Network dcNetwork = importNetworkFromZip(coreCCRequest.getDcCgm(), postProcessingData.getRaoRequestInstant());
+        final Network dcNetwork = importNetworkFromZip(coreCCRequest.getDcCgm(), postProcessingData.getRaoRequestInstant(), virtualHubsConfiguration);
         postProcessingData.setDcNetwork(dcNetwork);
-
-        final VirtualHubsConfiguration virtualHubsConfiguration = fileImporter.importVirtualHubs(coreCCRequest.getVirtualHub());
-        postProcessingData.setVirtualHubsConfiguration(virtualHubsConfiguration);
 
         // Area-related CRACs are needed for RAO results import and/or RAO results merging
         final HourlyRaoResult continentalHourlyRaoResult = coreCCRequest.getContinentalHourlyRaoResult();
@@ -123,10 +126,12 @@ public class CoreCCPostProcessService {
         postProcessingData.setRaoParameters(raoParameters);
     }
 
-    private Network importNetworkFromZip(final CoreCCFileResource fileResource, final String raoRequestInstant) {
+    private Network importNetworkFromZip(final CoreCCFileResource fileResource,
+                                         final String raoRequestInstant,
+                                         final VirtualHubsConfiguration virtualHubsConfiguration) {
         final CgmsAndXmlHeader cgmsAndXmlHeader = fileImporter.importCgmsZip(fileResource);
         final Path cgmPath = cgmsAndXmlHeader.getNetworkPath(Instant.parse(raoRequestInstant));
-        return CoreNetworkImporterWrapper.loadNetwork(cgmPath);
+        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubsConfiguration);
     }
 
     private void initialiseRaoResultInPostProcessingData(final InternalCoreCCRequest coreCCRequest,

@@ -11,6 +11,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCMetadata;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResult;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.api.util.IntervalUtil;
+import com.farao_community.farao.gridcapa_core_cc.app.services.PisaService;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NetworkUtil;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
@@ -25,6 +26,7 @@ import com.powsybl.openrao.data.raoresult.io.cne.core.CoreCneExporter;
 import com.powsybl.openrao.raoapi.parameters.MnecParameters;
 import com.powsybl.openrao.raoapi.parameters.RaoParameters;
 import com.powsybl.openrao.searchtreerao.commons.RaoUtil;
+import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -59,9 +61,11 @@ public class FileExporterHelper {
     private String targetProcess;
 
     private final MinioAdapter minioAdapter;
+    private final PisaService pisaService;
 
-    public FileExporterHelper(final MinioAdapter minioAdapter) {
+    public FileExporterHelper(final MinioAdapter minioAdapter, final PisaService pisaService) {
         this.minioAdapter = minioAdapter;
+        this.pisaService = pisaService;
     }
 
     private static String buildFilePath(final String destination, final String filename) {
@@ -83,7 +87,7 @@ public class FileExporterHelper {
         final State preventiveState = postProcessingData.getCrac().getPreventiveState();
 
         NetworkUtil.applyActivatedRemedialActionsForState(network, postProcessingData.getRaoResult(), preventiveState);
-        NetworkUtil.applyWorkaround(network); // TODO Remove this when problems will be solved
+        applyWorkaround(network, postProcessingData.getVirtualHubsConfiguration());
 
         final MemDataSource memDataSource = new MemDataSource();
         network.write("UCTE", new Properties(), memDataSource);
@@ -98,6 +102,18 @@ public class FileExporterHelper {
             networkVariantManager.setWorkingVariant(workingVariant);
             networkVariantManager.removeVariant(networkWithPraVariant);
         }
+    }
+
+    void applyWorkaround(final Network network, final VirtualHubsConfiguration virtualHubsConfiguration) {
+        // Work around until the problem of "Too many loads connected to this bus" is corrected
+        NetworkUtil.removeVirtualLoadsFromNetwork(network);
+        // Work around until the problem of "Too many generators connected to this bus" is corrected
+        NetworkUtil.removeAlegroVirtualGeneratorsFromNetwork(network);
+        // Work around until fictitious loads and generators are not created in groovy script anymore
+        NetworkUtil.removeFictitiousGeneratorsFromNetwork(network);
+        NetworkUtil.removeFictitiousLoadsFromNetwork(network);
+        // As we have created fictitious generators for PiSA HVDC at import, we need to remove them before exporting the network
+        pisaService.removeGeneratorsFromNetwork(network, virtualHubsConfiguration);
     }
 
     public void exportCneToMinio(final CoreCCPostProcessingData postProcessingData) {

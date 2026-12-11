@@ -14,8 +14,9 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCReq
 import com.farao_community.farao.gridcapa_core_cc.app.configuration.PisaHvdcConfiguration;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
+import com.farao_community.farao.gridcapa_core_cc.app.services.PisaService;
 import com.farao_community.farao.gridcapa_core_cc.app.services.UrlValidationService;
-import com.farao_community.farao.gridcapa_core_cc.app.util.CoreNetworkImporterWrapper;
+import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.glsk.commons.ZonalData;
@@ -64,8 +65,7 @@ class RaoResultMergerTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        Mockito.when(pisaHvdcConfiguration.getVirtualHubCodes())
-            .thenReturn(List.of("IT_PISA1", "FR_PISA1", "IT_PISA2", "FR_PISA2"));
+        Mockito.when(pisaHvdcConfiguration.getVirtualHubCodes()).thenReturn(List.of("IT_PISA1", "FR_PISA1", "IT_PISA2", "FR_PISA2"));
     }
 
     private RaoResult getRaoResult(final String networkFileUrl,
@@ -83,10 +83,15 @@ class RaoResultMergerTest {
         }
     }
 
-    private Network importNetworkFromZip(final CoreCCFileResource fileResource, final String raoRequestInstant) {
+    private Network importNetworkFromZip(final CoreCCFileResource fileResource,
+                                         final String raoRequestInstant,
+                                         final VirtualHubsConfiguration virtualHubsConfiguration) {
+        PisaService pisaService = Mockito.mock(PisaService.class);
+        Mockito.doNothing().when(pisaService).setupGenerators(Mockito.any(), Mockito.any());
+        CoreUcteNetworkImporter coreUcteNetworkImporter = new CoreUcteNetworkImporter(pisaService);
         final CgmsAndXmlHeader cgmsAndXmlHeader = fileImporter.importCgmsZip(fileResource);
         final Path cgmPath = cgmsAndXmlHeader.getNetworkPath(Instant.parse(raoRequestInstant));
-        return CoreNetworkImporterWrapper.loadNetwork(cgmPath);
+        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubsConfiguration);
     }
 
     @Test
@@ -179,9 +184,9 @@ class RaoResultMergerTest {
         final RaoResult semRaoResult = getRaoResult(semNetworkFileUrl,
                                                     semCracFileUrl,
                                                     semRaoResultFileUrl);
-        final Network fullAcNetwork = importNetworkFromZip(cgmFileResource, "2026-03-25T23:00:00Z");
-        final Network fullDcNetwork = importNetworkFromZip(dcCgmFileResource, "2026-03-25T23:00:00Z");
         final VirtualHubsConfiguration virtualHubsConfiguration = fileImporter.importVirtualHubs(virtualHubsFileResource);
+        final Network fullAcNetwork = importNetworkFromZip(cgmFileResource, "2026-03-25T23:00:00Z", virtualHubsConfiguration);
+        final Network fullDcNetwork = importNetworkFromZip(dcCgmFileResource, "2026-03-25T23:00:00Z", virtualHubsConfiguration);
         final FbConstraintCreationContext fbConstraintCreationContext = fileImporter.importCbcora(cbcoraFileUrl, OffsetDateTime.parse("2026-03-25T23:00:00Z"), fullDcNetwork, virtualHubsConfiguration);
         final Crac fullCrac = fbConstraintCreationContext.getCrac();
         final ReferenceProgram refProg = fileImporter.importReferenceProgram(refProgFileResource, OffsetDateTime.parse("2026-03-25T23:00:00Z"));

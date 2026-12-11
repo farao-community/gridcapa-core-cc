@@ -5,7 +5,7 @@
     <parent>
         <artifactId>gridcapa-core-cc</artifactId>
         <groupId>com.farao-community.farao</groupId>
-        <version>1.29.1-CE-SNAPSHOT-261203</version>
+        <version>1.29.1-CE-SNAPSHOT-261211-1222</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -13,7 +13,7 @@
     <name>GridCapa Core capacity calculation runner application</name>
     <description>Core capacity calculation runner application in GridCapa environment</description>
     <packaging>jar</packaging>
-    <version>1.29.1-CE-SNAPSHOT-261203</version>
+    <version>1.29.1-CE-SNAPSHOT-261211-1222</version>
 
     <build>
         <plugins>
@@ -210,6 +210,10 @@
         </dependency>
         <dependency>
             <groupId>com.powsybl</groupId>
+            <artifactId>powsybl-iidm-impl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.powsybl</groupId>
             <artifactId>powsybl-iidm-reducer</artifactId>
         </dependency>
         <dependency>
@@ -225,11 +229,6 @@
         <dependency>
             <groupId>com.powsybl</groupId>
             <artifactId>powsybl-config-classic</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.powsybl</groupId>
-            <artifactId>powsybl-iidm-impl</artifactId>
             <scope>runtime</scope>
         </dependency>
         <dependency>
