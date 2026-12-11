@@ -14,7 +14,6 @@ import com.powsybl.iidm.network.VoltageLevel;
 import com.powsybl.iidm.network.extensions.ActivePowerControl;
 import com.powsybl.iidm.network.impl.extensions.ActivePowerControlImpl;
 import com.powsybl.openrao.virtualhubs.VirtualHub;
-import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import org.apache.commons.lang3.function.TriConsumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,8 +39,10 @@ public class PisaService {
         this.pisaHvdcConfiguration = pisaHvdcConfiguration;
     }
 
-    private void getPisaVirtualHubsAndApply(final TriConsumer<Network, VirtualHub, VirtualHub> consumer, final Network network, final VirtualHubsConfiguration virtualHubsConfiguration) {
-        final List<VirtualHub> pisaVirtualHubs = virtualHubsConfiguration.getVirtualHubs().stream()
+    private void getPisaVirtualHubsAndApply(final TriConsumer<Network, VirtualHub, VirtualHub> consumer,
+                                            final Network network,
+                                            final List<VirtualHub> virtualHubs) {
+        final List<VirtualHub> pisaVirtualHubs = virtualHubs.stream()
             .filter(vh -> pisaHvdcConfiguration.getVirtualHubCodes().contains(vh.code()))
             .collect(Collectors.toList()); // We need modifiable list here
 
@@ -69,8 +70,8 @@ public class PisaService {
         }
     }
 
-    public void setupGenerators(final Network network, final VirtualHubsConfiguration virtualHubsConfiguration) {
-        getPisaVirtualHubsAndApply(this::setupGenerators, network, virtualHubsConfiguration);
+    public void setupGenerators(final Network network, final List<VirtualHub> virtualHubs) {
+        getPisaVirtualHubsAndApply(this::setupGenerators, network, virtualHubs);
     }
 
     private void setupGenerators(final Network network, final VirtualHub fromVirtualHub, final VirtualHub toVirtualHub) {
@@ -144,8 +145,8 @@ public class PisaService {
         }
     }
 
-    public void removeGeneratorsFromNetwork(final Network network, final VirtualHubsConfiguration virtualHubsConfiguration) {
-        getPisaVirtualHubsAndApply(this::removeGeneratorsFromNetwork, network, virtualHubsConfiguration);
+    public void removeGeneratorsFromNetwork(final Network network, final List<VirtualHub> virtualHubs) {
+        getPisaVirtualHubsAndApply(this::removeGeneratorsFromNetwork, network, virtualHubs);
     }
 
     private void removeGeneratorsFromNetwork(final Network network, final VirtualHub virtualHub, final VirtualHub oppositeVirtualHub) {

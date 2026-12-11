@@ -10,12 +10,13 @@ import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.TieLine;
 import com.powsybl.iidm.network.VoltageLevel;
-import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
+import com.powsybl.openrao.virtualhubs.VirtualHub;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * @author Baptiste Seguinot {@literal <baptiste.seguinot at rte-france.com}
@@ -31,13 +32,13 @@ public class CoreUcteNetworkImporter {
         this.pisaService = pisaService;
     }
 
-    public Network loadNetwork(final Path path, final VirtualHubsConfiguration virtualHubsConfiguration) {
+    public Network loadNetwork(final Path path, final List<VirtualHub> virtualHubs) {
         final Network network = Network.read(path);
-        processNetworkForCoreCC(network, virtualHubsConfiguration);
+        processNetworkForCoreCC(network, virtualHubs);
         return network;
     }
 
-    private void processNetworkForCoreCC(final Network network, final VirtualHubsConfiguration virtualHubsConfiguration) {
+    private void processNetworkForCoreCC(final Network network, final List<VirtualHub> virtualHubs) {
         /*
          UCTE-DEF file does not provide configuration for default nominal voltage setup.
 
@@ -76,7 +77,7 @@ public class CoreUcteNetworkImporter {
         boundary line. Finally, as initial setpoints of opposed generators may not be properly aligned, we need to
         force the alignment.
         */
-        pisaService.setupGenerators(network, virtualHubsConfiguration);
+        pisaService.setupGenerators(network, virtualHubs);
     }
 
     private void updateVoltageLevelNominalV(final Network network) {

@@ -102,9 +102,9 @@ class CoreCCPostProcessServiceTest {
         final HourlyRaoRequest continentalHourlyRaoRequest = Mockito.mock(HourlyRaoRequest.class);
         Mockito.when(continentalHourlyRaoRequest.getRaoRequestInstant()).thenReturn(INSTANT);
 
-        Mockito.when(coreUcteNetworkImporter.loadNetwork(Mockito.eq(pathToCgm), Mockito.any(VirtualHubsConfiguration.class)))
+        Mockito.when(coreUcteNetworkImporter.loadNetwork(Mockito.eq(pathToCgm), Mockito.anyList()))
             .thenReturn(cgmNetwork);
-        Mockito.when(coreUcteNetworkImporter.loadNetwork(Mockito.eq(pathToDcCgm), Mockito.any(VirtualHubsConfiguration.class)))
+        Mockito.when(coreUcteNetworkImporter.loadNetwork(Mockito.eq(pathToDcCgm), Mockito.anyList()))
             .thenReturn(dcCgmNetwork);
 
         Mockito.when(fileImporter.importCgmsZip(cgmFile)).thenReturn(cgmsAndXmlHeader);

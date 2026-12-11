@@ -48,7 +48,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -117,7 +119,7 @@ class FileExporterHelperTest {
         postProcessingData.setVirtualHubsConfiguration(virtualHubsConfiguration);
 
         networkUtilMockedStatic.when(() -> NetworkUtil.applyActivatedRemedialActionsForState(network, raoResult, preventiveState)).thenAnswer(invocation -> null);
-        networkUtilMockedStatic.when(() -> pisaService.removeGeneratorsFromNetwork(network, virtualHubsConfiguration)).thenAnswer(invocation -> null);
+        networkUtilMockedStatic.when(() -> pisaService.removeGeneratorsFromNetwork(network, List.of())).thenAnswer(invocation -> null);
 
         // When
         fileExporterHelper.exportNetworkToMinio(postProcessingData);
@@ -128,7 +130,7 @@ class FileExporterHelperTest {
         networkUtilMockedStatic.verify(() -> NetworkUtil.removeAlegroVirtualGeneratorsFromNetwork(network), times(1));
         networkUtilMockedStatic.verify(() -> NetworkUtil.removeFictitiousGeneratorsFromNetwork(network), times(1));
         networkUtilMockedStatic.verify(() -> NetworkUtil.removeFictitiousLoadsFromNetwork(network), times(1));
-        verify(pisaService, times(1)).removeGeneratorsFromNetwork(network, virtualHubsConfiguration);
+        verify(pisaService, times(1)).removeGeneratorsFromNetwork(eq(network), anyList());
 
         final ArgumentCaptor<InputStream> inputStreamArgumentCaptor = ArgumentCaptor.forClass(InputStream.class);
         verify(minioAdapter, times(1)).uploadOutputForTimestamp(

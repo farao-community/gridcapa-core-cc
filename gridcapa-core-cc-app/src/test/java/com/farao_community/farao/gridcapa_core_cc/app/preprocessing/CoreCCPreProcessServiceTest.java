@@ -77,6 +77,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -166,7 +167,7 @@ class CoreCCPreProcessServiceTest {
 
         prepareAndMockRaoRequest(dummyFileResource);
         prepareAndMockCgmsAndXmlHeader(dummyFileResource, true, networkFile, networkPath);
-        when(coreUcteNetworkImporter.loadNetwork(networkPath, virtualHubsMock)).thenReturn(network);
+        when(coreUcteNetworkImporter.loadNetwork(eq(networkPath), anyList())).thenReturn(network);
 
         mockCrac();
 
@@ -202,8 +203,8 @@ class CoreCCPreProcessServiceTest {
         prepareAndMockRaoRequest(dummyFileResource);
         prepareAndMockCgmsAndXmlHeader(dummyFileResource, true, networkFile, networkPath);
         prepareAndMockCgmsAndXmlHeader(dummyDCCgmFileResource, true, dcNetworkFile, dcNetworkPath);
-        when(coreUcteNetworkImporter.loadNetwork(networkPath, virtualHubsMock)).thenReturn(network);
-        when(coreUcteNetworkImporter.loadNetwork(dcNetworkPath, virtualHubsMock)).thenReturn(network);
+        when(coreUcteNetworkImporter.loadNetwork(eq(networkPath), anyList())).thenReturn(network);
+        when(coreUcteNetworkImporter.loadNetwork(eq(dcNetworkPath), anyList())).thenReturn(network);
 
         mockCrac();
 
@@ -243,7 +244,7 @@ class CoreCCPreProcessServiceTest {
         when(raoParametersService.uploadJsonRaoParameters(any(), any(), any())).thenReturn(raoParametersFileUrl);
         prepareAndMockRaoRequest(dummyFileResource);
         prepareAndMockCgmsAndXmlHeader(dummyFileResource, true, networkFile, networkPath);
-        when(coreUcteNetworkImporter.loadNetwork(networkPath, virtualHubsMock)).thenReturn(network);
+        when(coreUcteNetworkImporter.loadNetwork(networkPath, List.of(virtualHub))).thenReturn(network);
 
         mockCrac();
 
@@ -278,7 +279,7 @@ class CoreCCPreProcessServiceTest {
 
         prepareAndMockRaoRequest(dummyFileResource);
         prepareAndMockCgmsAndXmlHeader(dummyFileResource, true, networkFile, networkPath);
-        when(coreUcteNetworkImporter.loadNetwork(networkPath, virtualHubsMock)).thenReturn(network);
+        when(coreUcteNetworkImporter.loadNetwork(eq(networkPath), anyList())).thenReturn(network);
 
         coreCCPreProcessService.initializeTaskFromAutomatedLaunch(coreCCRequest);
 
@@ -464,7 +465,7 @@ class CoreCCPreProcessServiceTest {
         final String raoParametersFileUrl = "/sem-integration/rao-parameters.json";
         final String destinationPath = "path/to/destination";
 
-        when(coreUcteNetworkImporter.loadNetwork(dcCgmPath, virtualHubsConfiguration)).thenReturn(dcNetwork);
+        when(coreUcteNetworkImporter.loadNetwork(eq(dcCgmPath), anyList())).thenReturn(dcNetwork);
 
         final AtomicReference<byte[]> semNetworkInputStreamBytes = new AtomicReference<>();
         final AtomicReference<byte[]> continentalNetworkInputStreamBytes = new AtomicReference<>();

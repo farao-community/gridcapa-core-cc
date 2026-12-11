@@ -26,7 +26,7 @@ import com.powsybl.openrao.data.raoresult.io.cne.core.CoreCneExporter;
 import com.powsybl.openrao.raoapi.parameters.MnecParameters;
 import com.powsybl.openrao.raoapi.parameters.RaoParameters;
 import com.powsybl.openrao.searchtreerao.commons.RaoUtil;
-import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
+import com.powsybl.openrao.virtualhubs.VirtualHub;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +36,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
 
@@ -87,7 +88,7 @@ public class FileExporterHelper {
         final State preventiveState = postProcessingData.getCrac().getPreventiveState();
 
         NetworkUtil.applyActivatedRemedialActionsForState(network, postProcessingData.getRaoResult(), preventiveState);
-        applyWorkaround(network, postProcessingData.getVirtualHubsConfiguration());
+        applyWorkaround(network, postProcessingData.getVirtualHubsConfiguration().getVirtualHubs());
 
         final MemDataSource memDataSource = new MemDataSource();
         network.write("UCTE", new Properties(), memDataSource);
@@ -104,7 +105,7 @@ public class FileExporterHelper {
         }
     }
 
-    void applyWorkaround(final Network network, final VirtualHubsConfiguration virtualHubsConfiguration) {
+    void applyWorkaround(final Network network, final List<VirtualHub> virtualHubs) {
         // Work around until the problem of "Too many loads connected to this bus" is corrected
         NetworkUtil.removeVirtualLoadsFromNetwork(network);
         // Work around until the problem of "Too many generators connected to this bus" is corrected
@@ -113,7 +114,7 @@ public class FileExporterHelper {
         NetworkUtil.removeFictitiousGeneratorsFromNetwork(network);
         NetworkUtil.removeFictitiousLoadsFromNetwork(network);
         // As we have created fictitious generators for PiSA HVDC at import, we need to remove them before exporting the network
-        pisaService.removeGeneratorsFromNetwork(network, virtualHubsConfiguration);
+        pisaService.removeGeneratorsFromNetwork(network, virtualHubs);
     }
 
     public void exportCneToMinio(final CoreCCPostProcessingData postProcessingData) {

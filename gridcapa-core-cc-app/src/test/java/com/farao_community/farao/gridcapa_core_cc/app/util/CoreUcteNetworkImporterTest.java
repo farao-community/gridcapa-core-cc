@@ -11,13 +11,13 @@ import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.Load;
 import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
-import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,7 +36,7 @@ class CoreUcteNetworkImporterTest {
     void testCoreNetworkImporterWrapper() {
         String networkFile = "/util/TestCase12NodesHvdc.uct";
         Path pathToNetworkFile = Paths.get(getClass().getResource(networkFile).getPath());
-        Network network = ucteNetworkImporter.loadNetwork(pathToNetworkFile, new VirtualHubsConfiguration());
+        Network network = ucteNetworkImporter.loadNetwork(pathToNetworkFile, List.of());
 
         // check nominal voltage
         // all network is on 400 kV, without the wrapper, the nominal voltage would have been 380 kV

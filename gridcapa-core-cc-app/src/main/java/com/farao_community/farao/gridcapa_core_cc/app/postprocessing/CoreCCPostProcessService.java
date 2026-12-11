@@ -21,6 +21,7 @@ import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintCreationContext
 import com.powsybl.openrao.data.raoresult.api.RaoResult;
 import com.powsybl.openrao.data.refprog.referenceprogram.ReferenceProgram;
 import com.powsybl.openrao.raoapi.parameters.RaoParameters;
+import com.powsybl.openrao.virtualhubs.VirtualHub;
 import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import com.powsybl.sensitivity.SensitivityVariableSet;
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Service;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 
 import static com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultErrorCode.TS_PREPROCESSING_FAILURE;
 
@@ -88,13 +90,17 @@ public class CoreCCPostProcessService {
         postProcessingData.setVirtualHubsConfiguration(virtualHubsConfiguration);
 
         // Full AC network will be needed for network export
-        final Network acNetwork = importNetworkFromZip(coreCCRequest.getCgm(), postProcessingData.getRaoRequestInstant(), virtualHubsConfiguration);
+        final Network acNetwork = importNetworkFromZip(
+            coreCCRequest.getCgm(), postProcessingData.getRaoRequestInstant(), virtualHubsConfiguration.getVirtualHubs()
+        );
         final String initialAcNetworkVariantId = acNetwork.getVariantManager().getWorkingVariantId();
         postProcessingData.setAcNetwork(acNetwork);
         postProcessingData.setInitialAcNetworkVariantId(initialAcNetworkVariantId);
 
         // Full DC network will be needed to import CBCORA and GLSK in case of RAO results merging
-        final Network dcNetwork = importNetworkFromZip(coreCCRequest.getDcCgm(), postProcessingData.getRaoRequestInstant(), virtualHubsConfiguration);
+        final Network dcNetwork = importNetworkFromZip(
+            coreCCRequest.getDcCgm(), postProcessingData.getRaoRequestInstant(), virtualHubsConfiguration.getVirtualHubs()
+        );
         postProcessingData.setDcNetwork(dcNetwork);
 
         // Area-related CRACs are needed for RAO results import and/or RAO results merging
@@ -128,10 +134,10 @@ public class CoreCCPostProcessService {
 
     private Network importNetworkFromZip(final CoreCCFileResource fileResource,
                                          final String raoRequestInstant,
-                                         final VirtualHubsConfiguration virtualHubsConfiguration) {
+                                         final List<VirtualHub> virtualHubs) {
         final CgmsAndXmlHeader cgmsAndXmlHeader = fileImporter.importCgmsZip(fileResource);
         final Path cgmPath = cgmsAndXmlHeader.getNetworkPath(Instant.parse(raoRequestInstant));
-        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubsConfiguration);
+        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubs);
     }
 
     private void initialiseRaoResultInPostProcessingData(final InternalCoreCCRequest coreCCRequest,

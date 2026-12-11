@@ -26,6 +26,7 @@ import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintCreationContext
 import com.powsybl.openrao.data.raoresult.api.RaoResult;
 import com.powsybl.openrao.data.refprog.referenceprogram.ReferenceProgram;
 import com.powsybl.openrao.raoapi.parameters.RaoParameters;
+import com.powsybl.openrao.virtualhubs.VirtualHub;
 import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import com.powsybl.sensitivity.SensitivityVariableSet;
 import org.apache.commons.io.FilenameUtils;
@@ -85,13 +86,13 @@ class RaoResultMergerTest {
 
     private Network importNetworkFromZip(final CoreCCFileResource fileResource,
                                          final String raoRequestInstant,
-                                         final VirtualHubsConfiguration virtualHubsConfiguration) {
+                                         final List<VirtualHub> virtualHubs) {
         PisaService pisaService = Mockito.mock(PisaService.class);
         Mockito.doNothing().when(pisaService).setupGenerators(Mockito.any(), Mockito.any());
         CoreUcteNetworkImporter coreUcteNetworkImporter = new CoreUcteNetworkImporter(pisaService);
         final CgmsAndXmlHeader cgmsAndXmlHeader = fileImporter.importCgmsZip(fileResource);
         final Path cgmPath = cgmsAndXmlHeader.getNetworkPath(Instant.parse(raoRequestInstant));
-        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubsConfiguration);
+        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubs);
     }
 
     @Test
@@ -185,8 +186,8 @@ class RaoResultMergerTest {
                                                     semCracFileUrl,
                                                     semRaoResultFileUrl);
         final VirtualHubsConfiguration virtualHubsConfiguration = fileImporter.importVirtualHubs(virtualHubsFileResource);
-        final Network fullAcNetwork = importNetworkFromZip(cgmFileResource, "2026-03-25T23:00:00Z", virtualHubsConfiguration);
-        final Network fullDcNetwork = importNetworkFromZip(dcCgmFileResource, "2026-03-25T23:00:00Z", virtualHubsConfiguration);
+        final Network fullAcNetwork = importNetworkFromZip(cgmFileResource, "2026-03-25T23:00:00Z", virtualHubsConfiguration.getVirtualHubs());
+        final Network fullDcNetwork = importNetworkFromZip(dcCgmFileResource, "2026-03-25T23:00:00Z", virtualHubsConfiguration.getVirtualHubs());
         final FbConstraintCreationContext fbConstraintCreationContext = fileImporter.importCbcora(cbcoraFileUrl, OffsetDateTime.parse("2026-03-25T23:00:00Z"), fullDcNetwork, virtualHubsConfiguration);
         final Crac fullCrac = fbConstraintCreationContext.getCrac();
         final ReferenceProgram refProg = fileImporter.importReferenceProgram(refProgFileResource, OffsetDateTime.parse("2026-03-25T23:00:00Z"));

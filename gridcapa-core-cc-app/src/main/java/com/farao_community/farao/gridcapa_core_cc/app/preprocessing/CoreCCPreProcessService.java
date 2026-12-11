@@ -32,6 +32,7 @@ import com.powsybl.openrao.data.crac.api.RaUsageLimits;
 import com.powsybl.openrao.data.crac.api.parameters.CracCreationParameters;
 import com.powsybl.openrao.data.crac.io.fbconstraint.parameters.FbConstraintCracCreationParameters;
 import com.powsybl.openrao.data.crac.io.fbconstraint.FbConstraintCreationContext;
+import com.powsybl.openrao.virtualhubs.VirtualHub;
 import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import com.unicorn.request.request_payload.RequestItem;
 import jakarta.xml.bind.JAXBContext;
@@ -212,7 +213,7 @@ public class CoreCCPreProcessService {
 
         try {
             final Path cgmPath = resolveCgmPath(dcCgmsAndXmlHeader, utcInstant, cgmsAndXmlHeader, parameters);
-            final Network network = convertNetworkToIidm(cgmPath, virtualHubsConfiguration);
+            final Network network = convertNetworkToIidm(cgmPath, virtualHubsConfiguration.getVirtualHubs());
 
             if (isSem) {
                 NetworkUtil.SEM_NETWORK_REDUCER.reduce(network);
@@ -302,8 +303,8 @@ public class CoreCCPreProcessService {
         return String.format(S_HOURLY_RAO_RESULTS, destinationKey);
     }
 
-    private Network convertNetworkToIidm(final Path cgmPath, final VirtualHubsConfiguration virtualHubsConfiguration) {
-        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubsConfiguration);
+    private Network convertNetworkToIidm(final Path cgmPath, final List<VirtualHub> virtualHubs) {
+        return coreUcteNetworkImporter.loadNetwork(cgmPath, virtualHubs);
     }
 
     String uploadIidmNetwork(final String destinationKey,
