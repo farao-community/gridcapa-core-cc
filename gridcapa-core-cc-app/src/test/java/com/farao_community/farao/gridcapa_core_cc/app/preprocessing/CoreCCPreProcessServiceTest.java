@@ -272,8 +272,8 @@ class CoreCCPreProcessServiceTest {
     }
 
     private void mockCrac() throws IOException {
-        final URL cracJsonUrl = getClass().getResource("/util/crac.json");
-        final Path cracJsonFilePath = Paths.get(cracJsonUrl.getPath());
+        final String cracJsonFileName = "/util/crac.json";
+        final Path cracJsonFilePath = Paths.get(getClass().getResource(cracJsonFileName).getPath());
         final Crac crac = Crac.read(cracJsonFilePath.getFileName().toString(), java.nio.file.Files.newInputStream(cracJsonFilePath), network);
         final FbConstraintCreationContext cracCreationContext = mock(FbConstraintCreationContext.class);
 

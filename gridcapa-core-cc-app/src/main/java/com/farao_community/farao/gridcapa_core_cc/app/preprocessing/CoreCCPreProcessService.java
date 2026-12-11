@@ -72,7 +72,7 @@ public class CoreCCPreProcessService {
     private static final String MAX_PST_CRA = "Max_PST_cRA";
     private static final String MAX_TOPO_CRA = "Max_Topo_cRA";
     private static final Pattern PATTERN_RA_USAGE_PARAMS =
-            Pattern.compile("(?<propertyType>" + MAX_PST_CRA + "|" + MAX_TOPO_CRA + "|" + MAX_CRA + ")_(?<country>[A-Z]+)$");
+            Pattern.compile("^(?<propertyType>" + MAX_PST_CRA + "|" + MAX_TOPO_CRA + "|" + MAX_CRA + ")_(?<country>[A-Z]+)$");
     private final Logger businessLogger;
     private final MinioAdapter minioAdapter;
     private final RaoParametersService raoParametersService;
@@ -326,8 +326,8 @@ public class CoreCCPreProcessService {
                 minioAdapter.uploadArtifact(destinationPath, xmlIs);
             } catch (IOException e) {
                 throw new CoreCCInternalException(
-                    String.format("Exception occurred while uploading rao request ACK file of task %s",
-                            coreCCRequest.getId()), e
+                    String.format("Exception occurred while uploading rao request ACK file of task %s", coreCCRequest.getId()),
+                    e
                 );
             }
         }
