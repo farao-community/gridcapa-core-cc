@@ -121,9 +121,18 @@ public class FileImporter {
                                                     final VirtualHubsConfiguration virtualHubsConfiguration) {
         final CracCreationParameters cracCreationParameters = getCimCracCreationParameters();
         cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, new FbConstraintCracCreationParameters());
-        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters = cracCreationParameters.getExtension(FbConstraintCracCreationParameters.class);
+        return importCbcora(cracCreationParameters, cbcoraUrl, targetProcessDateTime, network, virtualHubsConfiguration);
+    }
+
+    public FbConstraintCreationContext importCbcora(final CracCreationParameters cracCreationParameters,
+                                                    final String cbcoraUrl,
+                                                    final OffsetDateTime targetProcessDateTime,
+                                                    final Network network,
+                                                    final VirtualHubsConfiguration virtualHubsConfiguration) {
+        final FbConstraintCracCreationParameters fbConstraintCracCreationParameters =
+                cracCreationParameters.getExtension(FbConstraintCracCreationParameters.class);
         fbConstraintCracCreationParameters.setTimestamp(targetProcessDateTime);
-        fbConstraintCracCreationParameters.setInternalHvdcs(virtualHubsConfiguration.getInternalHvdcs());
+        fbConstraintCracCreationParameters.addHvdcElementsFromInternalHvdcs(virtualHubsConfiguration.getInternalHvdcs());
         try (final InputStream cracInputStream = urlValidationService.openUrlStream(cbcoraUrl)) {
             return (FbConstraintCreationContext) new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
         } catch (final Exception e) {
@@ -131,17 +140,9 @@ public class FileImporter {
         }
     }
 
-    CracCreationParameters getCimCracCreationParameters() {
+    public CracCreationParameters getCimCracCreationParameters() {
         LOGGER.info("Importing Crac Creation Parameters file: {}", CRAC_CREATION_PARAMETERS_JSON);
         return JsonCracCreationParameters.read(getClass().getResourceAsStream(CRAC_CREATION_PARAMETERS_JSON));
-    }
-
-    public Crac importCrac(final String cracFileUrl, final Network network) {
-        try (final InputStream cracFileInputStream = minioAdapter.getFile(cracFileUrl)) {
-            return Crac.read(getFilenameFromUrl(cracFileUrl), cracFileInputStream, network);
-        } catch (final Exception e) {
-            throw new CoreCCInternalException(String.format("Exception occurred while importing CRAC file: %s", cracFileUrl), e);
-        }
     }
 
     public RequestMessage importRaoRequest(final String raoRequestFileUrl) {

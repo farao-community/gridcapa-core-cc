@@ -16,6 +16,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultSt
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.domain.CoreCCTaskParameters;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
+import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.Property;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.RequestMessage;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Header;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Reply;
@@ -28,6 +29,9 @@ import com.farao_community.farao.gridcapa_core_cc.app.util.NetworkUtil;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.openrao.data.crac.api.CracCreationContext;
+import com.powsybl.openrao.data.crac.api.RaUsageLimits;
+import com.powsybl.openrao.data.crac.api.parameters.CracCreationParameters;
+import com.powsybl.openrao.data.crac.io.fbconstraint.parameters.FbConstraintCracCreationParameters;
 import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import com.unicorn.request.request_payload.RequestItem;
 import jakarta.xml.bind.JAXBContext;
@@ -52,8 +56,13 @@ import java.nio.file.Paths;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * @author Mohamed BenRejeb {@literal <mohamed.ben-rejeb at rte-france.com>}
@@ -68,6 +77,11 @@ public class CoreCCPreProcessService {
     private static final String XIIDM_EXTENSION = ".xiidm";
     private static final String S_HOURLY_RAO_RESULTS = "%s/hourly_rao_results";
     private static final String PREFIXED_FILENAME_FORMAT = "%s_%s";
+    private static final String MAX_CRA = "Max_cRA";
+    private static final String MAX_PST_CRA = "Max_PST_cRA";
+    private static final String MAX_TOPO_CRA = "Max_Topo_cRA";
+    private static final Pattern PATTERN_RA_USAGE_PARAMS =
+            Pattern.compile("^(?<propertyType>" + MAX_PST_CRA + "|" + MAX_TOPO_CRA + "|" + MAX_CRA + ")_(?<country>[A-Z]+)$");
 
     private final Logger businessLogger;
     private final FileImporter fileImporter;
@@ -136,17 +150,18 @@ public class CoreCCPreProcessService {
             .collect(DataUtil.toOptional());
 
         if (requestItemOptional.isPresent()) {
+            final List<Property> raoRequestProperties = raoRequestMessage.getHeader().getProperty();
             final Instant utcInstant = Interval.parse(requestItemOptional.get().getTimeInterval()).getStart();
             LOGGER.info("CoreCCRequest timestamp : {} matched raoRequest timestamp : {}", coreCCRequest.getTimestamp(), utcInstant);
             sendRaoRequestAcknowledgment(coreCCRequest, NamingRules.getAckDestinationKey(coreCCRequest.getTimestamp()), raoRequestMessage);
 
             continentalRequestResult = getRequestAndResult(
-                coreCCRequest, utcInstant, dcCgmsAndXmlHeader, cgmsAndXmlHeader, virtualHubsConfiguration, parameters, destinationKey, raoParametersFileUrl, destinationPath, false
+                coreCCRequest, raoRequestProperties, utcInstant, dcCgmsAndXmlHeader, cgmsAndXmlHeader, virtualHubsConfiguration, parameters, destinationKey, raoParametersFileUrl, destinationPath, false
             );
 
             if (coreCCRequest.isSemEnabled()) {
                 semRequestResult = getRequestAndResult(
-                    coreCCRequest, utcInstant, dcCgmsAndXmlHeader, cgmsAndXmlHeader, virtualHubsConfiguration, parameters, destinationKey, raoParametersFileUrl, destinationPath, true
+                    coreCCRequest, raoRequestProperties, utcInstant, dcCgmsAndXmlHeader, cgmsAndXmlHeader, virtualHubsConfiguration, parameters, destinationKey, raoParametersFileUrl, destinationPath, true
                 );
             }
         } else {
@@ -177,6 +192,7 @@ public class CoreCCPreProcessService {
     }
 
     RequestResult getRequestAndResult(final InternalCoreCCRequest coreCCRequest,
+                                      final List<Property> raoRequestProperties,
                                       final Instant utcInstant,
                                       final CgmsAndXmlHeader dcCgmsAndXmlHeader,
                                       final CgmsAndXmlHeader cgmsAndXmlHeader,
@@ -201,7 +217,7 @@ public class CoreCCPreProcessService {
                 NetworkUtil.CONTINENTAL_NETWORK_REDUCER.reduce(network);
             }
             final String networkFileUrl = uploadIidmNetwork(destinationKey, cgmPath, network, areaIdentifier, utcInstant);
-            final String jsonCracFileUrl = uploadJsonCrac(coreCCRequest, destinationKey, areaIdentifier, utcInstant, network, virtualHubsConfiguration);
+            final String jsonCracFileUrl = uploadJsonCrac(raoRequestProperties, coreCCRequest, destinationKey, areaIdentifier, utcInstant, network, virtualHubsConfiguration);
 
             raoRequest = new HourlyRaoRequest(
                 minioAdapter,
@@ -279,11 +295,11 @@ public class CoreCCPreProcessService {
         return cgmPath;
     }
 
-    private String generateResultDestinationPath(String destinationKey) {
+    private String generateResultDestinationPath(final String destinationKey) {
         return String.format(S_HOURLY_RAO_RESULTS, destinationKey);
     }
 
-    private Network convertNetworkToIidm(Path cgmPath) {
+    private Network convertNetworkToIidm(final Path cgmPath) {
         return CoreNetworkImporterWrapper.loadNetwork(cgmPath);
     }
 
@@ -308,13 +324,25 @@ public class CoreCCPreProcessService {
         return iidmNetworkDestinationPath;
     }
 
-    String uploadJsonCrac(final InternalCoreCCRequest coreCCRequest,
+    String uploadJsonCrac(final List<Property> raoRequestProperties,
+                          final InternalCoreCCRequest coreCCRequest,
                           final String destinationKey,
                           final String prefix,
                           final Instant utcInstant,
                           final Network network,
                           final VirtualHubsConfiguration virtualHubsConfiguration) {
-        final CracCreationContext cracCreationContext = fileImporter.importCbcora(coreCCRequest.getCbcora().url(), OffsetDateTime.parse(utcInstant.toString()), network, virtualHubsConfiguration);
+        final CracCreationParameters cracCreationParameters = fileImporter.getCimCracCreationParameters();
+        // Update Crac Parameters with RaoRequest input parameters
+        updateCracCreationParametersFromRequest(raoRequestProperties, cracCreationParameters);
+        cracCreationParameters.addExtension(FbConstraintCracCreationParameters.class, new FbConstraintCracCreationParameters());
+        final CracCreationContext cracCreationContext = fileImporter.importCbcora(
+            cracCreationParameters,
+            coreCCRequest.getCbcora().url(),
+            OffsetDateTime.parse(utcInstant.toString()),
+            network,
+            virtualHubsConfiguration
+        );
+
         try (final ByteArrayOutputStream cracByteArrayOutputStream = new ByteArrayOutputStream()) {
             cracCreationContext.getCrac().write(JSON_CRAC_PROVIDER, cracByteArrayOutputStream);
             final String filename = NamingRules.UTC_HOURLY_NAME_FORMATTER.format(utcInstant).concat(NamingRules.JSON_EXTENSION);
@@ -326,9 +354,40 @@ public class CoreCCPreProcessService {
         }
     }
 
+    /*
+     * Add RA usage limits to crac creation parameters from Rao request parameters.
+     * Parameters added are Max_cRA, Max_PST_cRA and Max_Topo_cRA. These parameters depend on the TSOs.
+     */
+    void updateCracCreationParametersFromRequest(final List<Property> raoRequestProperties,
+                                                 final CracCreationParameters cracCreationParameters) {
+        final Map<String, Integer> maxRaPerTsoRequest = new HashMap<>();
+        final Map<String, Integer> maxPstPerTsoRequest = new HashMap<>();
+        final Map<String, Integer> maxTopoPerTsoRequest = new HashMap<>();
+
+        raoRequestProperties.forEach(property -> {
+            final Matcher matcher = PATTERN_RA_USAGE_PARAMS.matcher(property.getName());
+            // Note that not all RaoRequest property parameter are integers, to re-evaluate in case of adding further parameters
+            if (matcher.matches()) {
+                final Integer parameterValue = Integer.parseInt(property.getValue());
+                final String countryName = matcher.group("country");
+                switch (matcher.group("propertyType")) {
+                    case MAX_PST_CRA -> maxPstPerTsoRequest.put(countryName, parameterValue);
+                    case MAX_TOPO_CRA -> maxTopoPerTsoRequest.put(countryName, parameterValue);
+                    case MAX_CRA -> maxRaPerTsoRequest.put(countryName, parameterValue);
+                }
+            }
+        });
+
+        final RaUsageLimits raUsageLimits = new RaUsageLimits();
+        raUsageLimits.setMaxRaPerTso(maxRaPerTsoRequest);
+        raUsageLimits.setMaxPstPerTso(maxPstPerTsoRequest);
+        raUsageLimits.setMaxTopoPerTso(maxTopoPerTsoRequest);
+        cracCreationParameters.addRaUsageLimitsForInstant("curative", raUsageLimits);
+    }
+
     private void uploadCracJsonToMinio(final ByteArrayOutputStream cracByteArrayOutputStream,
                                        final String jsonCracFilePath) {
-        try (final InputStream is = new ByteArrayInputStream(cracByteArrayOutputStream.toByteArray())) {
+        try (InputStream is = new ByteArrayInputStream(cracByteArrayOutputStream.toByteArray())) {
             minioAdapter.uploadArtifact(jsonCracFilePath, is);
         } catch (final Exception e) {
             throw new CoreCCInternalException("Crac JSON file could not be uploaded to minio", e);
@@ -352,7 +411,10 @@ public class CoreCCPreProcessService {
         responseMessage.getHeader().setContext(receivedRequestMessage.getHeader().getContext());
         responseMessage.getHeader().setTimestamp(receivedRequestMessage.getHeader().getTimestamp());
         responseMessage.getHeader().setSource(NamingRules.XML_RESPONSE_GENERATOR_SENDER_ID);
-        responseMessage.getHeader().setMessageID(String.format("%s-%s-F302-ACK", NamingRules.XML_RESPONSE_GENERATOR_SENDER_ID, DateTimeFormatter.ofPattern("yyyyMMdd").format(coreCCRequest.getTimestamp())));
+        responseMessage.getHeader().setMessageID(String.format(
+                "%s-%s-F302-ACK", NamingRules.XML_RESPONSE_GENERATOR_SENDER_ID,
+                DateTimeFormatter.ofPattern("yyyyMMdd").format(coreCCRequest.getTimestamp())
+        ));
         responseMessage.getHeader().setCorrelationID(receivedRequestMessage.getHeader().getCorrelationID());
         final Reply reply = new Reply();
         reply.setResult("OK");
@@ -375,7 +437,10 @@ public class CoreCCPreProcessService {
                 LOGGER.info("Uploading ACK !");
                 minioAdapter.uploadArtifact(destinationPath, xmlIs);
             } catch (final IOException e) {
-                throw new CoreCCInternalException(String.format("Exception occurred while uploading rao request ACK file of task %s", coreCCRequest.getId()), e);
+                throw new CoreCCInternalException(
+                    String.format("Exception occurred while uploading rao request ACK file of task %s", coreCCRequest.getId()),
+                    e
+                );
             }
         }
     }

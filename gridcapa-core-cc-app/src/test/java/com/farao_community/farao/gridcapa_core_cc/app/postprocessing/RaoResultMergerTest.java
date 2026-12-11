@@ -26,6 +26,7 @@ import com.powsybl.openrao.data.refprog.referenceprogram.ReferenceProgram;
 import com.powsybl.openrao.raoapi.parameters.RaoParameters;
 import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
 import com.powsybl.sensitivity.SensitivityVariableSet;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +37,8 @@ import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -62,11 +65,17 @@ class RaoResultMergerTest {
 
     private RaoResult getRaoResult(final String networkFileUrl,
                                    final String cracFileUrl,
-                                   final String raoResultFileUrl) {
+                                   final String raoResultFileUrl) throws IOException {
         final Network network = fileImporter.importNetwork(networkFileUrl);
-        final Crac crac = fileImporter.importCrac(cracFileUrl, network);
+        final Crac crac = importCrac(cracFileUrl, network);
 
         return fileImporter.importRaoResult(raoResultFileUrl, crac);
+    }
+
+    public Crac importCrac(final String cracFileUrl, final Network network) throws IOException {
+        try (final InputStream cracFileInputStream = minioAdapter.getFile(cracFileUrl)) {
+            return Crac.read(FilenameUtils.getName(cracFileUrl), cracFileInputStream, network);
+        }
     }
 
     private Network importNetworkFromZip(final CoreCCFileResource fileResource, final String raoRequestInstant) {
@@ -76,7 +85,7 @@ class RaoResultMergerTest {
     }
 
     @Test
-    void mergeRaoResultsTest() throws IllegalAccessException {
+    void mergeRaoResultsTest() throws IllegalAccessException, IOException {
         final CoreCCFileResource cgmFileResource = new CoreCCFileResource(
             "20260326-F119-v1-17XTSO-CS------W-to-22XCORESO------S.zip",
             getClass().getResource("/sem-integration/rao-results-merging/20260326-F119-v1-17XTSO-CS------W-to-22XCORESO------S.zip").getPath());

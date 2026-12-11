@@ -304,14 +304,14 @@ class RaoParametersServiceTest {
     @Test
     void ptdfBoundariesFromBorderDirectionsTest() {
         VirtualHubsConfiguration virtualHubsConfiguration = new VirtualHubsConfiguration();
-        virtualHubsConfiguration.addMarketArea(new MarketArea(FR, EIC_FR, true, false));
-        virtualHubsConfiguration.addMarketArea(new MarketArea(BE, EIC_BE, true, false));
-        virtualHubsConfiguration.addMarketArea(new MarketArea(ES, EIC_ES, false, false));
-        virtualHubsConfiguration.addMarketArea(new MarketArea(SK, EIC_SK, true, false));
-        virtualHubsConfiguration.addBorderDirection(new BorderDirection(FR, ES, false));
-        virtualHubsConfiguration.addBorderDirection(new BorderDirection(FR, SK, false));
-        virtualHubsConfiguration.addBorderDirection(new BorderDirection(BE, SK, false));
-        virtualHubsConfiguration.addBorderDirection(new BorderDirection(SK, BE, false));
+        virtualHubsConfiguration.addMarketArea(new MarketArea(FR, EIC_FR, true, false, false, false, null, null, false, false));
+        virtualHubsConfiguration.addMarketArea(new MarketArea(BE, EIC_BE, true, false, false, false, null, null, false, false));
+        virtualHubsConfiguration.addMarketArea(new MarketArea(ES, EIC_ES, false, false, false, false, null, null, false, false));
+        virtualHubsConfiguration.addMarketArea(new MarketArea(SK, EIC_SK, true, false, false, false, null, null, false, false));
+        virtualHubsConfiguration.addBorderDirection(new BorderDirection(FR, ES, false, false));
+        virtualHubsConfiguration.addBorderDirection(new BorderDirection(FR, SK, false, false));
+        virtualHubsConfiguration.addBorderDirection(new BorderDirection(BE, SK, false, false));
+        virtualHubsConfiguration.addBorderDirection(new BorderDirection(SK, BE, false, false));
         RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
 
         RaoParametersService.setPtdfBoundaries(virtualHubsConfiguration, raoParameters);
@@ -327,19 +327,19 @@ class RaoParametersServiceTest {
     @Test
     void ptdfBoundariesFromVirtualHubsTest() {
         VirtualHubsConfiguration virtualHubsConfiguration = new VirtualHubsConfiguration();
-        MarketArea marketAreaFr = new MarketArea(FR, EIC_FR, true, false);
-        MarketArea marketAreaBe = new MarketArea(BE, EIC_BE, true, false);
-        MarketArea marketAreaEs = new MarketArea(ES, EIC_ES, false, false);
-        MarketArea marketAreaSk = new MarketArea(SK, EIC_SK, true, false);
+        MarketArea marketAreaFr = new MarketArea(FR, EIC_FR, true, false, false, false, null, null, false, false);
+        MarketArea marketAreaBe = new MarketArea(BE, EIC_BE, true, false, false, false, null, null, false, false);
+        MarketArea marketAreaEs = new MarketArea(ES, EIC_ES, false, false, false, false, null, null, false, false);
+        MarketArea marketAreaSk = new MarketArea(SK, EIC_SK, true, false, false, false, null, null, false, false);
         virtualHubsConfiguration.addMarketArea(marketAreaFr);
         virtualHubsConfiguration.addMarketArea(marketAreaBe);
         virtualHubsConfiguration.addMarketArea(marketAreaEs);
         virtualHubsConfiguration.addMarketArea(marketAreaSk);
-        virtualHubsConfiguration.addVirtualHub(new VirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, false, NODE_NAME_FR, marketAreaFr, "BE1"));
-        virtualHubsConfiguration.addVirtualHub(new VirtualHub("BE1", "BE1-XXXXXXXXXXXX", true, false, NODE_NAME_SK, marketAreaBe, "FR1"));
-        virtualHubsConfiguration.addVirtualHub(new VirtualHub("BE2", "BE2-XXXXXXXXXXXX", true, false, NODE_NAME_SK, marketAreaBe, null));
-        virtualHubsConfiguration.addVirtualHub(new VirtualHub("ES1", "ES1-XXXXXXXXXXXX", true, false, NODE_NAME_SK, marketAreaEs, null));
-        virtualHubsConfiguration.addVirtualHub(new VirtualHub("SK1", "SK1-XXXXXXXXXXXX", false, false, NODE_NAME_SK, marketAreaSk, null));
+        virtualHubsConfiguration.addVirtualHub(new VirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, false, NODE_NAME_FR, marketAreaFr, "BE1", false, null, null, null));
+        virtualHubsConfiguration.addVirtualHub(new VirtualHub("BE1", "BE1-XXXXXXXXXXXX", true, false, NODE_NAME_SK, marketAreaBe, "FR1", false, null, null, null));
+        virtualHubsConfiguration.addVirtualHub(new VirtualHub("BE2", "BE2-XXXXXXXXXXXX", true, false, NODE_NAME_SK, marketAreaBe, null, false, null, null, null));
+        virtualHubsConfiguration.addVirtualHub(new VirtualHub("ES1", "ES1-XXXXXXXXXXXX", true, false, NODE_NAME_SK, marketAreaEs, null, false, null, null, null));
+        virtualHubsConfiguration.addVirtualHub(new VirtualHub("SK1", "SK1-XXXXXXXXXXXX", false, false, NODE_NAME_SK, marketAreaSk, null, false, null, null, null));
         RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
 
         RaoParametersService.setPtdfBoundaries(virtualHubsConfiguration, raoParameters);
@@ -356,15 +356,15 @@ class RaoParametersServiceTest {
     @Test
     void ptdfBoundariesConcatTest() {
         VirtualHubsConfiguration virtualHubsConfiguration = new VirtualHubsConfiguration();
-        MarketArea marketAreaFr = new MarketArea(FR, EIC_FR, true, false);
-        MarketArea marketAreaBe = new MarketArea(BE, EIC_BE, false, true);
-        MarketArea marketAreaSk = new MarketArea(SK, EIC_SK, true, false);
+        MarketArea marketAreaFr = new MarketArea(FR, EIC_FR, true, false, false, false, null, null, false, false);
+        MarketArea marketAreaBe = new MarketArea(BE, EIC_BE, false, true, false, false, null, null, false, false);
+        MarketArea marketAreaSk = new MarketArea(SK, EIC_SK, true, false, false, false, null, null, false, false);
         virtualHubsConfiguration.addMarketArea(marketAreaFr);
         virtualHubsConfiguration.addMarketArea(marketAreaBe);
         virtualHubsConfiguration.addMarketArea(marketAreaSk);
-        virtualHubsConfiguration.addBorderDirection(new BorderDirection(FR, SK, false));
-        virtualHubsConfiguration.addVirtualHub(new VirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, false, NODE_NAME_FR, marketAreaFr, "BE1"));
-        virtualHubsConfiguration.addVirtualHub(new VirtualHub("BE1", "BE1-XXXXXXXXXXXX", false, true, NODE_NAME_SK, marketAreaBe, "FR1"));
+        virtualHubsConfiguration.addBorderDirection(new BorderDirection(FR, SK, false, false));
+        virtualHubsConfiguration.addVirtualHub(new VirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, false, NODE_NAME_FR, marketAreaFr, "BE1", false, null, null, null));
+        virtualHubsConfiguration.addVirtualHub(new VirtualHub("BE1", "BE1-XXXXXXXXXXXX", false, true, NODE_NAME_SK, marketAreaBe, "FR1", false, null, null, null));
         RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
 
         RaoParametersService.setPtdfBoundaries(virtualHubsConfiguration, raoParameters);
@@ -380,11 +380,11 @@ class RaoParametersServiceTest {
     @Test
     void testEiCode() {
         VirtualHubsConfiguration virtualHubsConfiguration = new VirtualHubsConfiguration();
-        MarketArea marketAreaDk = new MarketArea("DK1", "DK1-XXXXXXXXXXXX", false, true);
-        MarketArea marketAreaDe = new MarketArea("DE", "DE-XXXXXXXXXXXXX", true, false);
+        MarketArea marketAreaDk = new MarketArea("DK1", "DK1-XXXXXXXXXXXX", false, true, false, false, null, null, false, false);
+        MarketArea marketAreaDe = new MarketArea("DE", "DE-XXXXXXXXXXXXX", true, false, false, false, null, null, false, false);
         virtualHubsConfiguration.addMarketArea(marketAreaDk);
         virtualHubsConfiguration.addMarketArea(marketAreaDe);
-        virtualHubsConfiguration.addBorderDirection(new BorderDirection("DK1", "DE", true));
+        virtualHubsConfiguration.addBorderDirection(new BorderDirection("DK1", "DE", true, false));
         RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
 
         RaoParametersService.setPtdfBoundaries(virtualHubsConfiguration, raoParameters);
