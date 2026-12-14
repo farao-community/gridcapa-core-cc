@@ -47,8 +47,9 @@
     </developers>
 
     <modules>
-        <module>gridcapa-core-cc-app</module>
         <module>gridcapa-core-cc-api</module>
+        <module>gridcapa-core-cc-app</module>
+        <module>gridcapa-core-cc-common</module>
         <module>gridcapa-core-cc-spring-boot-starter</module>
     </modules>
 

@@ -21,7 +21,7 @@ import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.Header;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.Payload;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.RequestMessage;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.ResponseMessage;
-import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
+import com.farao_community.farao.gridcapa_core_cc.common.services.CoreUcteNetworkImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;

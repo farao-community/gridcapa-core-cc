@@ -4,16 +4,18 @@
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
  *  file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-package com.farao_community.farao.gridcapa_core_cc.app.util;
+package com.farao_community.farao.gridcapa_core_cc.common.services;
 
-import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
 import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.Load;
 import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.MockitoAnnotations;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -27,14 +29,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author Baptiste Seguinot {@literal <baptiste.seguinot at rte-france.com}
  * @author Thomas Bouquet {@literal <thomas.bouquet at rte-france.com>}
  */
-@SpringBootTest
+
 class CoreUcteNetworkImporterTest {
-    @Autowired
+    @InjectMocks
     private CoreUcteNetworkImporter ucteNetworkImporter;
+    @Mock
+    private PisaService pisaService;
+
+    @BeforeEach
+    void setUp() {
+        MockitoAnnotations.openMocks(this);
+    }
 
     @Test
     void testCoreNetworkImporterWrapper() {
-        String networkFile = "/util/TestCase12NodesHvdc.uct";
+        Mockito.doNothing().when(pisaService).setupGenerators(Mockito.any(), Mockito.any());
+
+        String networkFile = "/TestCase12NodesHvdc.uct";
         Path pathToNetworkFile = Paths.get(getClass().getResource(networkFile).getPath());
         Network network = ucteNetworkImporter.loadNetwork(pathToNetworkFile, List.of());
 

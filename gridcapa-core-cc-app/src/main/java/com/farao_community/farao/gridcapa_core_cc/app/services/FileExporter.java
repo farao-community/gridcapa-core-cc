@@ -15,6 +15,7 @@ import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CneProperti
 import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CoreCCPostProcessingData;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NetworkUtil;
+import com.farao_community.farao.gridcapa_core_cc.common.services.PisaService;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.powsybl.commons.datasource.MemDataSource;
@@ -102,7 +103,7 @@ public class FileExporter {
             final String networkWithPraFilePath = buildFilePath(postProcessingData.getResultsDestination(), networkNewFileName);
             minioAdapter.uploadOutputForTimestamp(networkWithPraFilePath, is, targetProcess, "CGM_OUT", coreCCRequest.getTimestamp());
         } catch (final Exception e) {
-            throw new CoreCCInternalException("Network with PRA could not be uploaded to minio", e);
+            throw new CoreCCInternalException("Network with PRA could not be uploaded to MinIO", e);
         } finally {
             networkVariantManager.setWorkingVariant(workingVariant);
             networkVariantManager.removeVariant(networkWithPraVariant);
@@ -143,7 +144,7 @@ public class FileExporter {
                 minioAdapter.uploadOutputForTimestamp(cneFilePath, inputStream, targetProcess, "CNE", coreCCRequest.getTimestamp());
             }
         } catch (final Exception e) {
-            throw new CoreCCInternalException("CNE could not be uploaded to minio", e);
+            throw new CoreCCInternalException("CNE could not be uploaded to MinIO", e);
         }
     }
 
@@ -205,7 +206,7 @@ public class FileExporter {
                 minioAdapter.uploadOutputForTimestamp(raoResultFilePath, inputStream, targetProcess, "RAO_RESULT", coreCCRequestTimestamp);
             }
         } catch (final Exception e) {
-            throw new CoreCCInternalException("RAO result could not be uploaded to minio", e);
+            throw new CoreCCInternalException("RAO result could not be uploaded to MinIO", e);
         }
     }
 
@@ -259,7 +260,7 @@ public class FileExporter {
             new ObjectMapper().writeValue(outputStreamMetadata, metadataBuilder.build());
             minioAdapter.uploadOutputForTimestamp(metaDataFilePath, new ByteArrayInputStream(outputStreamMetadata.toByteArray()), targetProcess, "METADATA", coreCCRequest.getTimestamp());
         } catch (final Exception e) {
-            throw new CoreCCInternalException("Metadata could not be uploaded to minio", e);
+            throw new CoreCCInternalException("Metadata could not be uploaded to MinIO", e);
         }
     }
 

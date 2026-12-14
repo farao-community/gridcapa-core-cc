@@ -1,16 +1,32 @@
-/*
- * Copyright (c) 2026, RTE (http://www.rte-france.com)
- *  This Source Code Form is subject to the terms of the Mozilla Public
- *  License, v. 2.0. If a copy of the MPL was not distributed with this
- *  file, You can obtain one at http://mozilla.org/MPL/2.0/.
- */
-package com.farao_community.farao.gridcapa_core_cc.app.services;
-
-/**
- * @author Vincent Bochet {@literal <vincent.bochet at rte-france.com}
- */
-public class PisaServiceTest {
-    // TODO Write the tests
+///*
+// * Copyright (c) 2026, RTE (http://www.rte-france.com)
+// *  This Source Code Form is subject to the terms of the Mozilla Public
+// *  License, v. 2.0. If a copy of the MPL was not distributed with this
+// *  file, You can obtain one at http://mozilla.org/MPL/2.0/.
+// */
+//package com.farao_community.farao.gridcapa_core_cc.common.services;
+//
+//import com.powsybl.iidm.network.Generator;
+//import com.powsybl.iidm.network.Network;
+//import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
+//import com.powsybl.openrao.virtualhubs.xml.XmlVirtualHubsConfiguration;
+//import org.junit.jupiter.api.Test;
+//import org.springframework.beans.factory.annotation.Autowired;
+//import org.springframework.boot.test.context.SpringBootTest;
+//
+//import java.io.InputStream;
+//import java.nio.file.Path;
+//import java.nio.file.Paths;
+//
+///**
+// * @author Vincent Bochet {@literal <vincent.bochet at rte-france.com}
+// */
+//@SpringBootTest
+//class PisaServiceTest {
+//    @Autowired
+//    private PisaService pisaService;
+//
+//    // TODO Write the tests
 //    @Test
 //    void test() {
 //        final InputStream virtualHubsInputStream = getClass().getResourceAsStream("/DO_NOT_COMMIT_-_PISA/20261003-F327-v1-17XTSO-CS------W-to-22XCORESO------S.xml");
@@ -39,4 +55,4 @@ public class PisaServiceTest {
 //        assertNull(network.getGenerator("FG.ILE12_generator"));
 //        assertNull(network.getGenerator("FG.ILE14_generator"));
 //    }
-}
+//}

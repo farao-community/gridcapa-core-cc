@@ -16,6 +16,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultSt
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CoreCCPostProcessingData;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NetworkUtil;
+import com.farao_community.farao.gridcapa_core_cc.common.services.PisaService;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.iidm.network.Network;

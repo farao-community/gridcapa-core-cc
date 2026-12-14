@@ -21,7 +21,7 @@ import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.Request
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Header;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.Reply;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.ResponseMessage;
-import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
+import com.farao_community.farao.gridcapa_core_cc.common.services.CoreUcteNetworkImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.util.DataUtil;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
@@ -323,7 +323,7 @@ public class CoreCCPreProcessService {
         try (FileInputStream iidmNetworkInputStream = new FileInputStream(tmpFilePath.toString())) { //NOSONAR
             minioAdapter.uploadArtifact(iidmNetworkDestinationPath, iidmNetworkInputStream);
         } catch (Exception e) {
-            throw new CoreCCInternalException("IIDM network could not be uploaded to minio", e);
+            throw new CoreCCInternalException("IIDM network could not be uploaded to MinIO", e);
         }
         return iidmNetworkDestinationPath;
     }
@@ -395,7 +395,7 @@ public class CoreCCPreProcessService {
         try (InputStream is = new ByteArrayInputStream(cracByteArrayOutputStream.toByteArray())) {
             minioAdapter.uploadArtifact(jsonCracFilePath, is);
         } catch (final Exception e) {
-            throw new CoreCCInternalException("Crac JSON file could not be uploaded to minio", e);
+            throw new CoreCCInternalException("Crac JSON file could not be uploaded to MinIO", e);
         }
     }
 

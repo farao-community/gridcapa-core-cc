@@ -4,7 +4,7 @@
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
  *  file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-package com.farao_community.farao.gridcapa_core_cc.app.services;
+package com.farao_community.farao.gridcapa_core_cc.common.services;
 
 import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -30,6 +31,12 @@ public class CoreUcteNetworkImporter {
 
     public CoreUcteNetworkImporter(final PisaService pisaService) {
         this.pisaService = pisaService;
+    }
+
+    public Network loadNetwork(final String filename, final InputStream inputStream, final List<VirtualHub> virtualHubs) {
+        final Network network = Network.read(filename, inputStream);
+        processNetworkForCoreCC(network, virtualHubs);
+        return network;
     }
 
     public Network loadNetwork(final Path path, final List<VirtualHub> virtualHubs) {

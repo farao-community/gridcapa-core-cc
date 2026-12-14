@@ -4,7 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-package com.farao_community.farao.gridcapa_core_cc.app.configuration;
+package com.farao_community.farao.gridcapa_core_cc.common.configuration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
@@ -16,7 +16,7 @@ import java.util.List;
  * @author Vincent Bochet {@literal <vincent.bochet at rte-france.com>}
  */
 @Configuration
-@ConfigurationProperties("core-cc-runner.pisa-hvdc")
+@ConfigurationProperties("pisa-hvdc")
 public class PisaHvdcConfiguration {
     private final List<String> virtualHubCodes = new ArrayList<>();
 

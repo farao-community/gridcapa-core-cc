@@ -11,7 +11,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResult;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultStatus;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
-import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
+import com.farao_community.farao.gridcapa_core_cc.common.services.CoreUcteNetworkImporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileExporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
 import com.powsybl.commons.report.ReportNode;

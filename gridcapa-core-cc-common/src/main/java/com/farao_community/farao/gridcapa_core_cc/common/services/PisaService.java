@@ -4,9 +4,9 @@
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
  *  file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-package com.farao_community.farao.gridcapa_core_cc.app.services;
+package com.farao_community.farao.gridcapa_core_cc.common.services;
 
-import com.farao_community.farao.gridcapa_core_cc.app.configuration.PisaHvdcConfiguration;
+import com.farao_community.farao.gridcapa_core_cc.common.configuration.PisaHvdcConfiguration;
 import com.powsybl.iidm.network.BoundaryLine;
 import com.powsybl.iidm.network.Generator;
 import com.powsybl.iidm.network.Network;
@@ -21,11 +21,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
-
-import static com.powsybl.openrao.commons.logs.OpenRaoLoggerProvider.BUSINESS_WARNS;
 
 /**
  * @author Joris Mancini {@literal <joris.mancini at rte-france.com>}
@@ -53,15 +53,15 @@ public class PisaService {
             final String virtualHubCode = virtualHub.code();
             final String oppositeHubCode = virtualHub.oppositeHub();
             if (oppositeHubCode == null) {
-                BUSINESS_WARNS.warn("VirtualHub {} has no opposite hub, it will be ignored", virtualHubCode);
+                LOGGER.warn("VirtualHub {} has no opposite hub, it will be ignored", virtualHubCode);
             } else {
                 final Optional<VirtualHub> oppositeVirtualHubOpt = pisaVirtualHubs.stream()
                     .filter(vh -> oppositeHubCode.equals(vh.code()))
                     .findFirst();
                 if (oppositeVirtualHubOpt.isEmpty()) {
-                    BUSINESS_WARNS.warn("Opposite hub {} couldn't be found, VirtualHub {} will be ignored", oppositeHubCode, virtualHubCode);
+                    LOGGER.warn("Opposite hub {} couldn't be found, VirtualHub {} will be ignored", oppositeHubCode, virtualHubCode);
                 } else {
-                    // For now we work with monopolar HVDC. Bipolar mode will be implemented in the future.
+                    // For now we work with monopolar HVDC. TODO Bipolar mode will be implemented in the future.
                     final VirtualHub oppositeVirtualHub = oppositeVirtualHubOpt.get();
 
                     consumer.accept(network, virtualHub, oppositeVirtualHub);
@@ -70,6 +70,23 @@ public class PisaService {
                 }
             }
         }
+    }
+
+    public Map<String, String> getPisaGeneratorNamesAndCountries(final Network network, final List<VirtualHub> virtualHubs) {
+        final Map<String, String> pisaGeneratorNamesAndCountries = new HashMap<>();
+        getPisaVirtualHubsAndApply(
+            (n, vh1, vh2) -> {
+                final BoundaryLine bl1 = getBoundaryLineFromXnode(network, vh1.nodeName());
+                final BoundaryLine bl2 = getBoundaryLineFromXnode(network, vh2.nodeName());
+
+                pisaGeneratorNamesAndCountries.put(getGeneratorIdFromBoundaryLine(bl1), vh1.relatedMa().code());
+                pisaGeneratorNamesAndCountries.put(getGeneratorIdFromBoundaryLine(bl2), vh2.relatedMa().code());
+            },
+            network,
+            virtualHubs
+        );
+
+        return pisaGeneratorNamesAndCountries;
     }
 
     public void setupGenerators(final Network network, final List<VirtualHub> virtualHubs) {

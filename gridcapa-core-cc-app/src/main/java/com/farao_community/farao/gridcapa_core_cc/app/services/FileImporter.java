@@ -10,13 +10,13 @@ package com.farao_community.farao.gridcapa_core_cc.app.services;
 import com.farao_community.farao.gridcapa_core_cc.api.exception.CoreCCInternalException;
 import com.farao_community.farao.gridcapa_core_cc.api.exception.CoreCCInvalidDataException;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCFileResource;
-import com.farao_community.farao.gridcapa_core_cc.app.configuration.PisaHvdcConfiguration;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_request.RequestMessage;
 import com.farao_community.farao.gridcapa_core_cc.app.inputs.rao_response.ResponseMessage;
 import com.farao_community.farao.gridcapa_core_cc.app.util.JaxbUtil;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
 import com.farao_community.farao.gridcapa_core_cc.app.util.ZipUtil;
+import com.farao_community.farao.gridcapa_core_cc.common.configuration.PisaHvdcConfiguration;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.glsk.api.GlskDocument;
@@ -145,11 +145,13 @@ public class FileImporter {
         try (final InputStream cracInputStream = urlValidationService.openUrlStream(cbcoraUrl)) {
             final FbConstraintCreationContext fbConstraintCreationContext = (FbConstraintCreationContext) new FbConstraintImporter().importData(cracInputStream, cracCreationParameters, network);
 
-            LOGGER.info("FbConstraint creation report: {}", fbConstraintCreationContext.getCreationReport().getReport());
-            final String branchCnecCreationContexts = formatCreationContexts(fbConstraintCreationContext.getBranchCnecCreationContexts());
-            LOGGER.info("BranchCnec creation contexts: [{}]", branchCnecCreationContexts);
-            final String remedialActionCreationContexts = formatCreationContexts(fbConstraintCreationContext.getRemedialActionCreationContexts());
-            LOGGER.info("RemedialAction creation contexts: [{}]", remedialActionCreationContexts);
+            // The idea of adding thses logs was interesting, but it produces way too many logs to be usable in real cases
+            // Probably better to export them in a proper artifact on Minio or something like that...
+            // LOGGER.info("FbConstraint creation report: {}", fbConstraintCreationContext.getCreationReport().getReport());
+            // final String branchCnecCreationContexts = formatCreationContexts(fbConstraintCreationContext.getBranchCnecCreationContexts());
+            // LOGGER.info("BranchCnec creation contexts: [{}]", branchCnecCreationContexts);
+            // final String remedialActionCreationContexts = formatCreationContexts(fbConstraintCreationContext.getRemedialActionCreationContexts());
+            // LOGGER.info("RemedialAction creation contexts: [{}]", remedialActionCreationContexts);
 
             return fbConstraintCreationContext;
         } catch (final Exception e) {
