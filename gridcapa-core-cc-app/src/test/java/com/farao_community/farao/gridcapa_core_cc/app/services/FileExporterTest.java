@@ -6,7 +6,7 @@
  *
  */
 
-package com.farao_community.farao.gridcapa_core_cc.app.postprocessing;
+package com.farao_community.farao.gridcapa_core_cc.app.services;
 
 import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCFileResource;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoRequest;
@@ -14,7 +14,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResult;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultErrorCode;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultStatus;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
-import com.farao_community.farao.gridcapa_core_cc.app.services.PisaService;
+import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CoreCCPostProcessingData;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NetworkUtil;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.powsybl.commons.report.ReportNode;
@@ -60,10 +60,10 @@ import static org.mockito.Mockito.when;
 /**
  * @author Vincent Bochet {@literal <vincent.bochet at rte-france.com>}
  */
-class FileExporterHelperTest {
+class FileExporterTest {
 
     @InjectMocks
-    private FileExporterHelper fileExporterHelper;
+    private FileExporter fileExporter;
     @Mock
     private MinioAdapter minioAdapter;
     @Mock
@@ -84,7 +84,7 @@ class FileExporterHelperTest {
         openMocks = MockitoAnnotations.openMocks(this);
         networkUtilMockedStatic = Mockito.mockStatic(NetworkUtil.class);
 
-        FieldUtils.writeDeclaredField(fileExporterHelper, "targetProcess", "CORE_CC", true);
+        FieldUtils.writeDeclaredField(fileExporter, "targetProcess", "CORE_CC", true);
     }
 
     @AfterEach
@@ -122,7 +122,7 @@ class FileExporterHelperTest {
         networkUtilMockedStatic.when(() -> pisaService.removeGeneratorsFromNetwork(network, List.of())).thenAnswer(invocation -> null);
 
         // When
-        fileExporterHelper.exportNetworkToMinio(postProcessingData);
+        fileExporter.exportNetworkToMinio(postProcessingData);
 
         // Then
         networkUtilMockedStatic.verify(() -> NetworkUtil.applyActivatedRemedialActionsForState(network, raoResult, preventiveState), times(1));
@@ -171,7 +171,7 @@ class FileExporterHelperTest {
         postProcessingData.setRaoParameters(raoParameters);
 
         // When
-        fileExporterHelper.exportCneToMinio(postProcessingData);
+        fileExporter.exportCneToMinio(postProcessingData);
 
         // Then
         final ArgumentCaptor<InputStream> inputStreamArgumentCaptor = ArgumentCaptor.forClass(InputStream.class);
@@ -215,7 +215,7 @@ class FileExporterHelperTest {
         postProcessingData.setRaoParameters(raoParameters);
 
         // When
-        fileExporterHelper.exportRaoResultToMinio(postProcessingData);
+        fileExporter.exportRaoResultToMinio(postProcessingData);
 
         // Then
         final ArgumentCaptor<InputStream> inputStreamArgumentCaptor = ArgumentCaptor.forClass(InputStream.class);
@@ -243,7 +243,7 @@ class FileExporterHelperTest {
         coreCCPostProcessingData.setRequest(internalCoreCCRequest);
 
         // When
-        fileExporterHelper.exportMetadataToMinio(coreCCPostProcessingData);
+        fileExporter.exportMetadataToMinio(coreCCPostProcessingData);
 
         // Then
         final ArgumentCaptor<InputStream> inputStreamArgumentCaptor = ArgumentCaptor.forClass(InputStream.class);
@@ -271,7 +271,7 @@ class FileExporterHelperTest {
         initializeSemHourlyRequestAndResultMocksForMetadata();
 
         // When
-        fileExporterHelper.exportMetadataToMinioWhenPreProcessingFailed(internalCoreCCRequest);
+        fileExporter.exportMetadataToMinioWhenPreProcessingFailed(internalCoreCCRequest);
 
         // Then
         final ArgumentCaptor<InputStream> inputStreamArgumentCaptor = ArgumentCaptor.forClass(InputStream.class);
@@ -298,7 +298,7 @@ class FileExporterHelperTest {
         initializeContinentalHourlyRequestAndResultMocksForMetadata();
 
         // When
-        fileExporterHelper.exportMetadataToMinioWhenPreProcessingFailed(internalCoreCCRequest);
+        fileExporter.exportMetadataToMinioWhenPreProcessingFailed(internalCoreCCRequest);
 
         // Then
         final ArgumentCaptor<InputStream> inputStreamArgumentCaptor = ArgumentCaptor.forClass(InputStream.class);

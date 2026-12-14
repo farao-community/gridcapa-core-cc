@@ -378,6 +378,7 @@ public class CoreCCPreProcessService {
                     case MAX_PST_CRA -> maxPstPerTsoRequest.put(countryName, parameterValue);
                     case MAX_TOPO_CRA -> maxTopoPerTsoRequest.put(countryName, parameterValue);
                     case MAX_CRA -> maxRaPerTsoRequest.put(countryName, parameterValue);
+                    default -> LOGGER.info("Unknown property {} with value {}", property.getName(), property.getValue());
                 }
             }
         });

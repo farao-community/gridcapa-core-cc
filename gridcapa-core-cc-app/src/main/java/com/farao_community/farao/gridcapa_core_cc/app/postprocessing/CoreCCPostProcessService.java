@@ -12,6 +12,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultSt
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
 import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
+import com.farao_community.farao.gridcapa_core_cc.app.services.FileExporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.glsk.commons.ZonalData;
@@ -43,16 +44,16 @@ public class CoreCCPostProcessService {
 
     private final CoreUcteNetworkImporter coreUcteNetworkImporter;
     private final FileImporter fileImporter;
-    private final FileExporterHelper fileExporterHelper;
+    private final FileExporter fileExporter;
     private final RaoResultMerger raoResultMerger;
 
     public CoreCCPostProcessService(final CoreUcteNetworkImporter coreUcteNetworkImporter,
                                     final FileImporter fileImporter,
-                                    final FileExporterHelper fileExporterHelper,
+                                    final FileExporter fileExporter,
                                     final RaoResultMerger raoResultMerger) {
         this.coreUcteNetworkImporter = coreUcteNetworkImporter;
         this.fileImporter = fileImporter;
-        this.fileExporterHelper = fileExporterHelper;
+        this.fileExporter = fileExporter;
         this.raoResultMerger = raoResultMerger;
     }
 
@@ -66,10 +67,10 @@ public class CoreCCPostProcessService {
             initialisePostProcessingData(postProcessingData);
             initialiseRaoResultInPostProcessingData(coreCCRequest, postProcessingData);
 
-            fileExporterHelper.exportCneToMinio(postProcessingData);
-            fileExporterHelper.exportNetworkToMinio(postProcessingData);
-            fileExporterHelper.exportRaoResultToMinio(postProcessingData);
-            fileExporterHelper.exportMetadataToMinio(postProcessingData);
+            fileExporter.exportCneToMinio(postProcessingData);
+            fileExporter.exportNetworkToMinio(postProcessingData);
+            fileExporter.exportRaoResultToMinio(postProcessingData);
+            fileExporter.exportMetadataToMinio(postProcessingData);
         } catch (final Exception e) {
             //no throwing exception, just save cause and pass to next timestamp
             final HourlyRaoResult continentalHourlyRaoResult = coreCCRequest.getContinentalHourlyRaoResult();

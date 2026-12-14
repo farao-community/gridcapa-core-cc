@@ -4,14 +4,15 @@
  *  License, v. 2.0. If a copy of the MPL was not distributed with this
  *  file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
-package com.farao_community.farao.gridcapa_core_cc.app.postprocessing;
+package com.farao_community.farao.gridcapa_core_cc.app.services;
 
 import com.farao_community.farao.gridcapa_core_cc.api.exception.CoreCCInternalException;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.CoreCCMetadata;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResult;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.api.util.IntervalUtil;
-import com.farao_community.farao.gridcapa_core_cc.app.services.PisaService;
+import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CneProperties;
+import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CoreCCPostProcessingData;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NetworkUtil;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
@@ -54,8 +55,8 @@ import static com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CneP
 import static java.lang.String.valueOf;
 
 @Service
-public class FileExporterHelper {
-    private static final Logger LOGGER = LoggerFactory.getLogger(FileExporterHelper.class);
+public class FileExporter {
+    private static final Logger LOGGER = LoggerFactory.getLogger(FileExporter.class);
     private static final String DOMAIN_ID = "10Y1001C--00059P";
 
     @Value("${core-cc-runner.target-process:CORE_CC}")
@@ -64,7 +65,7 @@ public class FileExporterHelper {
     private final MinioAdapter minioAdapter;
     private final PisaService pisaService;
 
-    public FileExporterHelper(final MinioAdapter minioAdapter, final PisaService pisaService) {
+    public FileExporter(final MinioAdapter minioAdapter, final PisaService pisaService) {
         this.minioAdapter = minioAdapter;
         this.pisaService = pisaService;
     }
@@ -75,7 +76,10 @@ public class FileExporterHelper {
 
     public void exportNetworkToMinio(final CoreCCPostProcessingData postProcessingData) {
         final InternalCoreCCRequest coreCCRequest = postProcessingData.getRequest();
-        LOGGER.info("Core CC task: '{}', exporting UCT network with PRA for timestamp: '{}'", coreCCRequest.getId(), postProcessingData.getRaoRequestInstant());
+        LOGGER.info(
+            "Core CC task: '{}', exporting UCT network with PRA for timestamp: '{}'",
+            coreCCRequest.getId(), postProcessingData.getRaoRequestInstant()
+        );
 
         // RAO was performed on DC network, but we want to export AC network with PRA.
         // Therefore, we need to apply on AC network the remedial actions that were activated at preventive state on DC network.
@@ -119,7 +123,10 @@ public class FileExporterHelper {
 
     public void exportCneToMinio(final CoreCCPostProcessingData postProcessingData) {
         final InternalCoreCCRequest coreCCRequest = postProcessingData.getRequest();
-        LOGGER.info("Core CC task: '{}', exporting CNE result for timestamp: '{}'", coreCCRequest.getId(), postProcessingData.getRaoRequestInstant());
+        LOGGER.info(
+            "Core CC task: '{}', exporting CNE result for timestamp: '{}'",
+            coreCCRequest.getId(), postProcessingData.getRaoRequestInstant()
+        );
 
         try (final ByteArrayOutputStream outputStreamCne = new ByteArrayOutputStream()) {
             final CoreCneExporter cneExporter = new CoreCneExporter();
@@ -170,12 +177,20 @@ public class FileExporterHelper {
     }
 
     private String generateCneMRID(final InternalCoreCCRequest coreCCRequest) {
-        return String.format("%s-%s-F299v%s", NamingRules.XML_RESPONSE_GENERATOR_SENDER_ID, IntervalUtil.getBrusselsFormattedBusinessDayFromUtc(coreCCRequest.getTimestamp()), coreCCRequest.getVersion());
+        return String.format(
+            "%s-%s-F299v%s",
+            NamingRules.XML_RESPONSE_GENERATOR_SENDER_ID,
+            IntervalUtil.getBrusselsFormattedBusinessDayFromUtc(coreCCRequest.getTimestamp()),
+            coreCCRequest.getVersion()
+        );
     }
 
     public void exportRaoResultToMinio(final CoreCCPostProcessingData postProcessingData) {
         final InternalCoreCCRequest coreCCRequest = postProcessingData.getRequest();
-        LOGGER.info("Core CC task: '{}', exporting RAO result for timestamp: '{}'", coreCCRequest.getId(), postProcessingData.getRaoRequestInstant());
+        LOGGER.info(
+            "Core CC task: '{}', exporting RAO result for timestamp: '{}'",
+            coreCCRequest.getId(), postProcessingData.getRaoRequestInstant()
+        );
 
         try (final ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             final RaoResult raoResult = postProcessingData.getRaoResult();
@@ -208,7 +223,10 @@ public class FileExporterHelper {
     public void exportMetadataToMinio(final CoreCCPostProcessingData postProcessingData) {
         final InternalCoreCCRequest coreCCRequest = postProcessingData.getRequest();
         final String raoRequestInstant = postProcessingData.getRaoRequestInstant();
-        LOGGER.info("Core CC task: '{}', exporting Metadata result for timestamp: '{}'", coreCCRequest.getId(), raoRequestInstant);
+        LOGGER.info(
+            "Core CC task: '{}', exporting Metadata result for timestamp: '{}'",
+            coreCCRequest.getId(), raoRequestInstant
+        );
 
         buildAndExportMetadata(postProcessingData.getResultsDestination(), raoRequestInstant, raoRequestInstant, coreCCRequest);
     }
@@ -216,7 +234,10 @@ public class FileExporterHelper {
     public void exportMetadataToMinioWhenPreProcessingFailed(final InternalCoreCCRequest coreCCRequest) {
         final String raoRequestInstant = getRaoRequestInstantWhenPreProcessingFailed(coreCCRequest);
         final String coreCCRequestInstant = coreCCRequest.getTimestamp().toInstant().toString();
-        LOGGER.info("Core CC task: '{}', creating Metadata result when preProcessing failed (for coreCCRequest with timestamp: '{}')", coreCCRequest.getId(), coreCCRequest.getTimestamp());
+        LOGGER.info(
+            "Core CC task: '{}', creating Metadata result when preProcessing failed (for coreCCRequest with timestamp: '{}')",
+            coreCCRequest.getId(), coreCCRequest.getTimestamp()
+        );
 
         buildAndExportMetadata(coreCCRequest.getDestinationPath(), coreCCRequestInstant, raoRequestInstant, coreCCRequest);
     }

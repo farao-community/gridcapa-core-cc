@@ -178,7 +178,8 @@ public class FileImporter {
 
     public CgmsAndXmlHeader importCgmsZip(final CoreCCFileResource cgmsZimFileResource) {
         try (final InputStream cgmsZipInputStream = urlValidationService.openUrlStream(cgmsZimFileResource.url())) {
-            LOGGER.info("Import of cgms zip from {} file ", cgmsZimFileResource.filename());
+            final String cgmsZipFilename = cgmsZimFileResource.filename();
+            LOGGER.info("Import of cgms zip from {} file ", cgmsZipFilename);
 
             // Setting permissions
             final FileAttribute<Set<PosixFilePermission>> attr = PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"));
@@ -196,11 +197,13 @@ public class FileImporter {
     }
 
     public VirtualHubsConfiguration importVirtualHubs(final CoreCCFileResource virtualHubsFileResource) {
-        try (final InputStream virtualHubsInputStream = urlValidationService.openUrlStream(virtualHubsFileResource.url())) {
-            LOGGER.info("Import of virtual hubs from {} file ", virtualHubsFileResource.filename());
+        final String virtualHubsUrl = virtualHubsFileResource.url();
+        try (final InputStream virtualHubsInputStream = urlValidationService.openUrlStream(virtualHubsUrl)) {
+            final String virtualHubsFilename = virtualHubsFileResource.filename();
+            LOGGER.info("Import of virtual hubs from {} file ", virtualHubsFilename);
             return XmlVirtualHubsConfiguration.importConfiguration(virtualHubsInputStream);
         } catch (final Exception e) {
-            throw new CoreCCInvalidDataException(String.format("Cannot download VirtualHubs file from URL '%s'", virtualHubsFileResource.url()), e);
+            throw new CoreCCInvalidDataException(String.format("Cannot download VirtualHubs file from URL '%s'", virtualHubsUrl), e);
         }
     }
 

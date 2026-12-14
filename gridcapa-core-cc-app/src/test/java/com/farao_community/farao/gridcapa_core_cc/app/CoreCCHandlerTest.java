@@ -14,7 +14,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResult;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultErrorCode;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultStatus;
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
-import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.FileExporterHelper;
+import com.farao_community.farao.gridcapa_core_cc.app.services.FileExporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.RaoRunnerService;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapterProperties;
@@ -71,10 +71,10 @@ class CoreCCHandlerTest {
                 .withComputationEndInstant(Instant.now())
                 .build();
         Mockito.when(raoRunnerService.run(Mockito.any())).thenReturn(raoResponse);
-        Mockito.doNothing().when(Mockito.mock(FileExporterHelper.class)).exportCneToMinio(Mockito.any());
-        Mockito.doNothing().when(Mockito.mock(FileExporterHelper.class)).exportNetworkToMinio(Mockito.any());
-        Mockito.doNothing().when(Mockito.mock(FileExporterHelper.class)).exportRaoResultToMinio(Mockito.any());
-        Mockito.doNothing().when(Mockito.mock(FileExporterHelper.class)).exportMetadataToMinio(Mockito.any());
+        Mockito.doNothing().when(Mockito.mock(FileExporter.class)).exportCneToMinio(Mockito.any());
+        Mockito.doNothing().when(Mockito.mock(FileExporter.class)).exportNetworkToMinio(Mockito.any());
+        Mockito.doNothing().when(Mockito.mock(FileExporter.class)).exportRaoResultToMinio(Mockito.any());
+        Mockito.doNothing().when(Mockito.mock(FileExporter.class)).exportMetadataToMinio(Mockito.any());
 
         final String requestId = "Test request";
         final String networkFileName = "20210723-F119-v1-17XTSO-CS------W-to-22XCORESO------S.zip";

@@ -17,6 +17,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultSt
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.entities.CgmsAndXmlHeader;
 import com.farao_community.farao.gridcapa_core_cc.app.services.CoreUcteNetworkImporter;
+import com.farao_community.farao.gridcapa_core_cc.app.services.FileExporter;
 import com.farao_community.farao.gridcapa_core_cc.app.services.FileImporter;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.glsk.commons.ZonalData;
@@ -55,7 +56,7 @@ class CoreCCPostProcessServiceTest {
     @Mock
     private FileImporter fileImporter;
     @Mock
-    private FileExporterHelper fileExporterHelper;
+    private FileExporter fileExporter;
     @Mock
     private RaoResultMerger raoResultMerger;
     @Mock
@@ -134,7 +135,7 @@ class CoreCCPostProcessServiceTest {
 
         postProcessService.convertAndSaveReceivedRaoResult(internalCoreCCRequest);
 
-        Mockito.verifyNoInteractions(fileExporterHelper);
+        Mockito.verifyNoInteractions(fileExporter);
         Assertions.assertThat(continentalHourlyRaoResult.getStatus()).isEqualTo(HourlyRaoResultStatus.FAILURE);
         Assertions.assertThat(semHourlyRaoResult.getStatus()).isEqualTo(HourlyRaoResultStatus.FAILURE);
     }
@@ -162,10 +163,10 @@ class CoreCCPostProcessServiceTest {
         postProcessService.convertAndSaveReceivedRaoResult(internalCoreCCRequest);
 
         final ArgumentCaptor<CoreCCPostProcessingData> coreCCPostProcessingDataArgumentCaptor = ArgumentCaptor.forClass(CoreCCPostProcessingData.class);
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportCneToMinio(coreCCPostProcessingDataArgumentCaptor.capture());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportNetworkToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportRaoResultToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportMetadataToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportCneToMinio(coreCCPostProcessingDataArgumentCaptor.capture());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportNetworkToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportRaoResultToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportMetadataToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
 
         Assertions.assertThat(coreCCPostProcessingDataArgumentCaptor.getValue().getRequest()).isEqualTo(internalCoreCCRequest);
         Assertions.assertThat(coreCCPostProcessingDataArgumentCaptor.getValue().getAcNetwork()).isEqualTo(cgmNetwork);
@@ -243,10 +244,10 @@ class CoreCCPostProcessServiceTest {
             continentalRaoResult, semRaoResult, cgmNetwork, fullCrac, referenceProgram, zonalData, raoParameters, ReportNode.NO_OP, INITIAL_VARIANT_ID
         );
         final ArgumentCaptor<CoreCCPostProcessingData> coreCCPostProcessingDataArgumentCaptor = ArgumentCaptor.forClass(CoreCCPostProcessingData.class);
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportCneToMinio(coreCCPostProcessingDataArgumentCaptor.capture());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportNetworkToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportRaoResultToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportMetadataToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportCneToMinio(coreCCPostProcessingDataArgumentCaptor.capture());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportNetworkToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportRaoResultToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportMetadataToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
 
         Assertions.assertThat(coreCCPostProcessingDataArgumentCaptor.getValue().getRequest()).isEqualTo(internalCoreCCRequest);
         Assertions.assertThat(coreCCPostProcessingDataArgumentCaptor.getValue().getAcNetwork()).isEqualTo(cgmNetwork);
@@ -295,10 +296,10 @@ class CoreCCPostProcessServiceTest {
         postProcessService.convertAndSaveReceivedRaoResult(internalCoreCCRequest);
 
         final ArgumentCaptor<CoreCCPostProcessingData> coreCCPostProcessingDataArgumentCaptor = ArgumentCaptor.forClass(CoreCCPostProcessingData.class);
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportCneToMinio(coreCCPostProcessingDataArgumentCaptor.capture());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportNetworkToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportRaoResultToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
-        Mockito.verify(fileExporterHelper, Mockito.times(1)).exportMetadataToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportCneToMinio(coreCCPostProcessingDataArgumentCaptor.capture());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportNetworkToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportRaoResultToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
+        Mockito.verify(fileExporter, Mockito.times(1)).exportMetadataToMinio(coreCCPostProcessingDataArgumentCaptor.getValue());
 
         Assertions.assertThat(coreCCPostProcessingDataArgumentCaptor.getValue().getRequest()).isEqualTo(internalCoreCCRequest);
         Assertions.assertThat(coreCCPostProcessingDataArgumentCaptor.getValue().getAcNetwork()).isEqualTo(cgmNetwork);

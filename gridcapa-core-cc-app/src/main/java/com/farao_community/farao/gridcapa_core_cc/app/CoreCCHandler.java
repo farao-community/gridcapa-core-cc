@@ -16,7 +16,7 @@ import com.farao_community.farao.gridcapa_core_cc.api.resource.HourlyRaoResultSt
 import com.farao_community.farao.gridcapa_core_cc.api.resource.InternalCoreCCRequest;
 import com.farao_community.farao.gridcapa_core_cc.app.configuration.AmqpMessagesConfiguration;
 import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CoreCCPostProcessService;
-import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.FileExporterHelper;
+import com.farao_community.farao.gridcapa_core_cc.app.services.FileExporter;
 import com.farao_community.farao.gridcapa_core_cc.app.preprocessing.CoreCCPreProcessService;
 import com.farao_community.farao.gridcapa_core_cc.app.services.RaoRunnerService;
 import com.farao_community.farao.rao_runner.api.resource.RaoSuccessResponse;
@@ -46,18 +46,18 @@ public class CoreCCHandler {
     private final CoreCCPreProcessService coreCCPreProcessService;
     private final CoreCCPostProcessService coreCCPostProcessService;
     private final AmqpMessagesConfiguration amqpConfiguration;
-    private final FileExporterHelper fileExporterHelper;
+    private final FileExporter fileExporter;
     private final RaoRunnerService raoRunnerService;
 
     public CoreCCHandler(final CoreCCPreProcessService coreCCPreProcessService,
                          final CoreCCPostProcessService coreCCPostProcessService,
                          final AmqpMessagesConfiguration amqpConfiguration,
                          final RaoRunnerService raoRunnerService,
-                         final FileExporterHelper fileExporterHelper) {
+                         final FileExporter fileExporter) {
         this.coreCCPreProcessService = coreCCPreProcessService;
         this.coreCCPostProcessService = coreCCPostProcessService;
         this.amqpConfiguration = amqpConfiguration;
-        this.fileExporterHelper = fileExporterHelper;
+        this.fileExporter = fileExporter;
         this.raoRunnerService = raoRunnerService;
     }
 
@@ -188,7 +188,7 @@ public class CoreCCHandler {
 
     private void saveMetadataWhenPreProcessingFailed(final InternalCoreCCRequest coreCCRequest) {
         try {
-            fileExporterHelper.exportMetadataToMinioWhenPreProcessingFailed(coreCCRequest);
+            fileExporter.exportMetadataToMinioWhenPreProcessingFailed(coreCCRequest);
         } catch (final Exception e) {
             throw new CoreCCInternalException("Exporting metadata failed when preProcessing failed", e);
         }
