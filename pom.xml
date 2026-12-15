@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>gridcapa-core-cc</artifactId>
-    <version>1.29.1-CE-SNAPSHOT-261214-1408</version>
+    <version>1.29.1-CE-SNAPSHOT-261215-0840</version>
     <packaging>pom</packaging>
 
     <name>GridCapa CORE CC</name>
