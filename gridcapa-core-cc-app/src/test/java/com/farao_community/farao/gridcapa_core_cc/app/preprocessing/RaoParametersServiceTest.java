@@ -20,25 +20,16 @@ import com.powsybl.openrao.raoapi.parameters.extensions.OpenRaoSearchTreeParamet
 import com.powsybl.openrao.raoapi.parameters.extensions.SearchTreeRaoLoopFlowParameters;
 import com.powsybl.openrao.raoapi.parameters.extensions.SearchTreeRaoRelativeMarginsParameters;
 import com.powsybl.openrao.virtualhubs.BorderDirection;
-import com.powsybl.openrao.virtualhubs.ControlArea;
 import com.powsybl.openrao.virtualhubs.MarketArea;
-import com.powsybl.openrao.virtualhubs.SynchronousArea;
 import com.powsybl.openrao.virtualhubs.VirtualHub;
 import com.powsybl.openrao.virtualhubs.VirtualHubsConfiguration;
-import com.powsybl.openrao.virtualhubs.Voltage;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import java.math.BigDecimal;
-import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -66,35 +57,26 @@ class RaoParametersServiceTest {
     private static final String NODE_NAME_SK = "nodeNameSk";
     private static final boolean IS_AHC = false;
     private static final boolean IS_TECH_COUNTERPARTY = true;
-    private static final boolean IS_LIVE = true;
-    private static final boolean IS_MAIN_AREA = true;
     private static final boolean IS_S_DAC = true;
     private static final boolean IS_ITCP = true;
     private static final boolean IS_IGNORE_E_CS = true;
-    private static final BigDecimal SPLITTING_FACTOR = BigDecimal.valueOf(2.1);
-    private static final BigDecimal LF = BigDecimal.valueOf(1.5);
-    private static final BigDecimal RLF = BigDecimal.valueOf(1.8);
 
     @Autowired
     private RaoParametersService raoParametersService;
 
     @Test
     void checkRaoParametersFilledCorrectly() {
-        final Path pathRaoRequest = Paths.get(Objects.requireNonNull(getClass().getResource("/RaoIntegrationRequest.xml")).getPath());
-        final RequestMessage raoRequestMessage = JaxbUtil.unmarshalFile(RequestMessage.class, pathRaoRequest);
+        RequestMessage raoRequestMessage = JaxbUtil.unmarshalFile(RequestMessage.class, Paths.get(getClass().getResource("/RaoIntegrationRequest.xml").getPath()));
         assertEquals("2020-03-29T23:00:00Z/2020-03-30T00:00:00Z", raoRequestMessage.getPayload().getRequestItems().getTimeInterval());
         final RaoParameters raoParameters = raoParametersService.createRaoParametersFromRequest(raoRequestMessage, buildVirtualHubsConfiguration());
 
         assertEquals(10.0, raoParameters.getRangeActionsOptimizationParameters().getPstRAMinImpactThreshold());
 
         final List<String> expectedLoopFlowConstraintCountries = Arrays.asList("CZ", "SK", "FR", "PL", "RO", "DE", "SI", "NL", "HR", "HU", "AT");
-        final LoopFlowParameters loopFlowParameters = raoParameters.getLoopFlowParameters().orElse(null);
-        assertNotNull(loopFlowParameters);
-        final List<String> actualLoopFlowConstraintCountries = loopFlowParameters.getCountries().stream().map(Country::toString).toList();
-        assertTrue(expectedLoopFlowConstraintCountries.size() == actualLoopFlowConstraintCountries.size()
-                && expectedLoopFlowConstraintCountries.containsAll(actualLoopFlowConstraintCountries)
-                && actualLoopFlowConstraintCountries.containsAll(expectedLoopFlowConstraintCountries));
+        List<String> actualLoopFlowConstraintCountries = raoParameters.getLoopFlowParameters().get().getCountries().stream().map(Country::toString).toList();
 
+        assertTrue(expectedLoopFlowConstraintCountries.containsAll(actualLoopFlowConstraintCountries)
+                && actualLoopFlowConstraintCountries.containsAll(expectedLoopFlowConstraintCountries));
         assertEquals(10.0, raoParameters.getTopoOptimizationParameters().getAbsoluteMinImpactThreshold());
     }
 
@@ -193,22 +175,10 @@ class RaoParametersServiceTest {
         final RequestMessage requestMessage = new RequestMessage();
         final Header header = new Header();
         requestMessage.setHeader(header);
-        final Property propertyD2 = new Property();
-        final Property propertyD4 = new Property();
-        final Property propertyD7 = new Property();
-        final Property propertyD8 = new Property();
-        propertyD2.setName("LF_CONSTRAINT_D2");
-        propertyD4.setName("LF_CONSTRAINT_D4");
-        propertyD7.setName("LF_CONSTRAINT_D7");
-        propertyD8.setName("LF_CONSTRAINT_D8");
-        propertyD2.setValue("true");
-        propertyD4.setValue("true");
-        propertyD7.setValue("true");
-        propertyD8.setValue("true");
-        header.getProperty().add(propertyD2);
-        header.getProperty().add(propertyD4);
-        header.getProperty().add(propertyD7);
-        header.getProperty().add(propertyD8);
+        addRequestHeaderProperty(header, "LF_CONSTRAINT_D2", "true");
+        addRequestHeaderProperty(header, "LF_CONSTRAINT_D4", "true");
+        addRequestHeaderProperty(header, "LF_CONSTRAINT_D7", "true");
+        addRequestHeaderProperty(header, "LF_CONSTRAINT_D8", "true");
         RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
 
         RaoParametersService.setLoopFlowCountries(requestMessage, raoParameters);
@@ -282,10 +252,14 @@ class RaoParametersServiceTest {
         virtualHubsConfiguration.addMarketArea(marketAreaEs);
         virtualHubsConfiguration.addMarketArea(marketAreaSk);
 
-        virtualHubAddBorderDirection(virtualHubsConfiguration, FR, ES);
-        virtualHubAddBorderDirection(virtualHubsConfiguration, FR, SK);
-        virtualHubAddBorderDirection(virtualHubsConfiguration, BE, SK);
-        virtualHubAddBorderDirection(virtualHubsConfiguration, SK, BE);
+        final BorderDirection borderDirectionFrEs = createBorderDirection(FR, ES);
+        final BorderDirection borderDirectionFrSk = createBorderDirection(FR, SK);
+        final BorderDirection borderDirectionBeSk = createBorderDirection(BE, SK);
+        final BorderDirection borderDirectionSkBe = createBorderDirection(SK, BE);
+        virtualHubsConfiguration.addBorderDirection(borderDirectionFrEs);
+        virtualHubsConfiguration.addBorderDirection(borderDirectionFrSk);
+        virtualHubsConfiguration.addBorderDirection(borderDirectionBeSk);
+        virtualHubsConfiguration.addBorderDirection(borderDirectionSkBe);
 
         final RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
 
@@ -346,7 +320,8 @@ class RaoParametersServiceTest {
         virtualHubsConfiguration.addMarketArea(marketAreaBe);
         virtualHubsConfiguration.addMarketArea(marketAreaSk);
 
-        virtualHubAddBorderDirection(virtualHubsConfiguration, FR, SK);
+        final BorderDirection borderDirectionFrSk = createBorderDirection(FR, SK);
+        virtualHubsConfiguration.addBorderDirection(borderDirectionFrSk);
 
         final VirtualHub virtualHubFr = createVirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, NODE_NAME_FR, marketAreaFr, "BE1");
         final VirtualHub virtualHubBe1 = createVirtualHub("BE1", "BE1-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaBe, "FR1");
@@ -373,7 +348,8 @@ class RaoParametersServiceTest {
         virtualHubsConfiguration.addMarketArea(marketAreaDk);
         virtualHubsConfiguration.addMarketArea(marketAreaDe);
 
-        virtualHubAddBorderDirection(virtualHubsConfiguration, "DK1", "DE");
+        final BorderDirection borderDirectionFrSk = createBorderDirection("DK1", "DE");
+        virtualHubsConfiguration.addBorderDirection(borderDirectionFrSk);
 
         final RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
         RaoParametersService.setPtdfBoundaries(virtualHubsConfiguration, raoParameters);
@@ -385,32 +361,32 @@ class RaoParametersServiceTest {
         assertTrue(ptdfBoundariesStrings.contains("{DE-XXXXXXXXXXXXX}-{DK1-XXXXXXXXXXXX}"));
     }
 
-    private RequestMessage createRequestMessage(String propertyName, String propertyValue) {
+    private RequestMessage createRequestMessage(final String propertyName, final String propertyValue) {
         final RequestMessage requestMessage = new RequestMessage();
         final Header header = new Header();
         requestMessage.setHeader(header);
+        addRequestHeaderProperty(header, propertyName, propertyValue);
+        return requestMessage;
+    }
+
+    private void addRequestHeaderProperty(final Header header, final String propertyName, final String propertyValue) {
         final Property property = new Property();
-        header.getProperty().add(property);
         property.setName(propertyName);
         property.setValue(propertyValue);
-        return requestMessage;
+        header.getProperty().add(property);
     }
 
     private VirtualHub createVirtualHub(final String code, final String eic, final boolean isMcParticipant,
                                         final String nodeName, final MarketArea relatedMa, final String oppositeHub) {
-        return new VirtualHub(code, eic, isMcParticipant, IS_AHC, nodeName, relatedMa, oppositeHub, IS_S_DAC, SPLITTING_FACTOR, LF, RLF);
+        return new VirtualHub(code, eic, isMcParticipant, IS_AHC, nodeName, relatedMa, oppositeHub, IS_S_DAC, null, null, null);
     }
 
     private MarketArea createMarketArea(final String code, final String eic, final boolean isMcParticipant, final boolean isAhc) {
-        final Map<String, String> localLOT3Parameters = new HashMap<>();
-        final List<Voltage> initialVoltages = new ArrayList<>();
-        final SynchronousArea synchronousArea = new SynchronousArea(code, eic, IS_LIVE, IS_MAIN_AREA, localLOT3Parameters, initialVoltages);
-        final ControlArea relatedCa = new ControlArea(code, eic, isMcParticipant, IS_TECH_COUNTERPARTY, IS_S_DAC);
-        return new MarketArea(code, eic, isMcParticipant, isAhc, IS_TECH_COUNTERPARTY, IS_S_DAC, synchronousArea, relatedCa, IS_ITCP, IS_IGNORE_E_CS);
+        return new MarketArea(code, eic, isMcParticipant, isAhc, IS_TECH_COUNTERPARTY, IS_S_DAC, null, null, IS_ITCP, IS_IGNORE_E_CS);
     }
 
-    private void virtualHubAddBorderDirection(final VirtualHubsConfiguration virtualHubsConfiguration,
-                                              final String fromCountry, final String toCountry) {
-        virtualHubsConfiguration.addBorderDirection(new BorderDirection(fromCountry, toCountry, IS_AHC, IS_S_DAC));
+    private BorderDirection createBorderDirection(final String fromCountry, final String toCountry) {
+        return new BorderDirection(fromCountry, toCountry, IS_AHC, IS_S_DAC);
     }
+
 }
