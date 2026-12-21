@@ -66,14 +66,14 @@ class RaoParametersServiceTest {
 
     @Test
     void checkRaoParametersFilledCorrectly() {
-        RequestMessage raoRequestMessage = JaxbUtil.unmarshalFile(RequestMessage.class, Paths.get(getClass().getResource("/RaoIntegrationRequest.xml").getPath()));
+        final RequestMessage raoRequestMessage = JaxbUtil.unmarshalFile(RequestMessage.class, Paths.get(getClass().getResource("/RaoIntegrationRequest.xml").getPath()));
         assertEquals("2020-03-29T23:00:00Z/2020-03-30T00:00:00Z", raoRequestMessage.getPayload().getRequestItems().getTimeInterval());
         final RaoParameters raoParameters = raoParametersService.createRaoParametersFromRequest(raoRequestMessage, buildVirtualHubsConfiguration());
 
         assertEquals(10.0, raoParameters.getRangeActionsOptimizationParameters().getPstRAMinImpactThreshold());
 
         final List<String> expectedLoopFlowConstraintCountries = Arrays.asList("CZ", "SK", "FR", "PL", "RO", "DE", "SI", "NL", "HR", "HU", "AT");
-        List<String> actualLoopFlowConstraintCountries = raoParameters.getLoopFlowParameters().get().getCountries().stream().map(Country::toString).toList();
+        final List<String> actualLoopFlowConstraintCountries = raoParameters.getLoopFlowParameters().get().getCountries().stream().map(Country::toString).toList();
 
         assertTrue(expectedLoopFlowConstraintCountries.containsAll(actualLoopFlowConstraintCountries)
                 && actualLoopFlowConstraintCountries.containsAll(expectedLoopFlowConstraintCountries));
@@ -189,9 +189,21 @@ class RaoParametersServiceTest {
     }
 
     @Test
+    void loopFlowCountriesSemTest() {
+        final RequestMessage requestMessage = createRequestMessage("LF_Constraint_SEM", "true");
+        final RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
+
+        RaoParametersService.setLoopFlowCountries(requestMessage, raoParameters);
+
+        final LoopFlowParameters retrievedLoopFlowParameters = raoParameters.getLoopFlowParameters().get();
+        assertEquals(1, retrievedLoopFlowParameters.getCountries().size());
+        assertTrue(retrievedLoopFlowParameters.getCountries().contains(Country.IE));
+    }
+
+    @Test
     void loopFlowCountriesWithBadCountryTest() {
         final RequestMessage requestMessage = createRequestMessage("LF_CONSTRAINT_test", "true");
-        RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
+        final RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -242,33 +254,22 @@ class RaoParametersServiceTest {
     @Test
     void ptdfBoundariesFromBorderDirectionsTest() {
         final VirtualHubsConfiguration virtualHubsConfiguration = new VirtualHubsConfiguration();
-
-        final MarketArea marketAreaFr = createMarketArea(FR, EIC_FR, true, IS_AHC);
-        final MarketArea marketAreaBe = createMarketArea(BE, EIC_BE, true, IS_AHC);
-        final MarketArea marketAreaEs = createMarketArea(ES, EIC_ES, false, IS_AHC);
-        final MarketArea marketAreaSk = createMarketArea(SK, EIC_SK, true, IS_AHC);
-        virtualHubsConfiguration.addMarketArea(marketAreaFr);
-        virtualHubsConfiguration.addMarketArea(marketAreaBe);
-        virtualHubsConfiguration.addMarketArea(marketAreaEs);
-        virtualHubsConfiguration.addMarketArea(marketAreaSk);
-
-        final BorderDirection borderDirectionFrEs = createBorderDirection(FR, ES);
-        final BorderDirection borderDirectionFrSk = createBorderDirection(FR, SK);
-        final BorderDirection borderDirectionBeSk = createBorderDirection(BE, SK);
-        final BorderDirection borderDirectionSkBe = createBorderDirection(SK, BE);
-        virtualHubsConfiguration.addBorderDirection(borderDirectionFrEs);
-        virtualHubsConfiguration.addBorderDirection(borderDirectionFrSk);
-        virtualHubsConfiguration.addBorderDirection(borderDirectionBeSk);
-        virtualHubsConfiguration.addBorderDirection(borderDirectionSkBe);
-
+        virtualHubsConfiguration.addMarketArea(createMarketArea(FR, EIC_FR, true, false));
+        virtualHubsConfiguration.addMarketArea(createMarketArea(BE, EIC_BE, true, false));
+        virtualHubsConfiguration.addMarketArea(createMarketArea(ES, EIC_ES, false, false));
+        virtualHubsConfiguration.addMarketArea(createMarketArea(SK, EIC_SK, true, false));
+        virtualHubsConfiguration.addBorderDirection(createBorderDirection(FR, ES));
+        virtualHubsConfiguration.addBorderDirection(createBorderDirection(FR, SK));
+        virtualHubsConfiguration.addBorderDirection(createBorderDirection(BE, SK));
+        virtualHubsConfiguration.addBorderDirection(createBorderDirection(SK, BE));
         final RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
 
         RaoParametersService.setPtdfBoundaries(virtualHubsConfiguration, raoParameters);
 
-        RelativeMarginsParameters relativeMarginsParameters = raoParameters.getRelativeMarginsParameters().get();
+        final RelativeMarginsParameters relativeMarginsParameters = raoParameters.getRelativeMarginsParameters().get();
         assertNotNull(relativeMarginsParameters.getPtdfBoundaries());
         assertEquals(2, relativeMarginsParameters.getPtdfBoundaries().size());
-        List<String> ptdfBoundariesStrings = relativeMarginsParameters.getPtdfBoundaries().stream().map(ZoneToZonePtdfDefinition::toString).toList();
+        final List<String> ptdfBoundariesStrings = relativeMarginsParameters.getPtdfBoundaries().stream().map(ZoneToZonePtdfDefinition::toString).toList();
         assertTrue(ptdfBoundariesStrings.contains("{10YFR-RTE------C}-{10YSK-SEPS-----K}"));
         assertTrue(ptdfBoundariesStrings.contains("{10YBE----------2}-{10YSK-SEPS-----K}"));
     }
@@ -276,34 +277,38 @@ class RaoParametersServiceTest {
     @Test
     void ptdfBoundariesFromVirtualHubsTest() {
         final VirtualHubsConfiguration virtualHubsConfiguration = new VirtualHubsConfiguration();
-
-        final MarketArea marketAreaFr = createMarketArea(FR, EIC_FR, true, IS_AHC);
-        final MarketArea marketAreaBe = createMarketArea(BE, EIC_BE, true, IS_AHC);
-        final MarketArea marketAreaEs = createMarketArea(ES, EIC_ES, false, IS_AHC);
-        final MarketArea marketAreaSk = createMarketArea(SK, EIC_SK, true, IS_AHC);
+        final MarketArea marketAreaFr = createMarketArea(FR, EIC_FR, true, false);
+        final MarketArea marketAreaBe = createMarketArea(BE, EIC_BE, true, false);
+        final MarketArea marketAreaEs = createMarketArea(ES, EIC_ES, false, false);
+        final MarketArea marketAreaSk = createMarketArea(SK, EIC_SK, true, false);
         virtualHubsConfiguration.addMarketArea(marketAreaFr);
         virtualHubsConfiguration.addMarketArea(marketAreaBe);
         virtualHubsConfiguration.addMarketArea(marketAreaEs);
         virtualHubsConfiguration.addMarketArea(marketAreaSk);
+        virtualHubsConfiguration.addVirtualHub(createVirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, NODE_NAME_FR, marketAreaFr, "BE1"));
+        virtualHubsConfiguration.addVirtualHub(createVirtualHub("BE1", "BE1-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaBe, "FR1"));
+        virtualHubsConfiguration.addVirtualHub(createVirtualHub("BE2", "BE2-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaBe, null));
+        virtualHubsConfiguration.addVirtualHub(createVirtualHub("ES1", "ES1-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaEs, null));
+        virtualHubsConfiguration.addVirtualHub(createVirtualHub("SK1", "SK1-XXXXXXXXXXXX", false, NODE_NAME_SK, marketAreaSk, null));
 
         final VirtualHub virtualHubFr = createVirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, NODE_NAME_FR, marketAreaFr, "BE1");
         final VirtualHub virtualHubBe1 = createVirtualHub("BE1", "BE1-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaBe, "FR1");
         final VirtualHub virtualHubBe2 = createVirtualHub("BE2", "BE2-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaBe, null);
-        final VirtualHub virtualHubEs1 = createVirtualHub("ES1", "ES1-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaEs, null);
-        final VirtualHub virtualHubSk1 = createVirtualHub("SK1", "SK1-XXXXXXXXXXXX", false, NODE_NAME_SK, marketAreaSk, null);
+        final VirtualHub virtualHubEs = createVirtualHub("ES1", "ES1-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaEs, null);
+        final VirtualHub virtualHubSk = createVirtualHub("SK1", "SK1-XXXXXXXXXXXX", false, NODE_NAME_SK, marketAreaSk, null);
         virtualHubsConfiguration.addVirtualHub(virtualHubFr);
         virtualHubsConfiguration.addVirtualHub(virtualHubBe1);
         virtualHubsConfiguration.addVirtualHub(virtualHubBe2);
-        virtualHubsConfiguration.addVirtualHub(virtualHubEs1);
-        virtualHubsConfiguration.addVirtualHub(virtualHubSk1);
+        virtualHubsConfiguration.addVirtualHub(virtualHubEs);
+        virtualHubsConfiguration.addVirtualHub(virtualHubSk);
 
         final RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
         RaoParametersService.setPtdfBoundaries(virtualHubsConfiguration, raoParameters);
-        RelativeMarginsParameters relativeMarginsParameters = raoParameters.getRelativeMarginsParameters().get();
+        final RelativeMarginsParameters relativeMarginsParameters = raoParameters.getRelativeMarginsParameters().get();
 
         assertNotNull(relativeMarginsParameters.getPtdfBoundaries());
         assertEquals(3, relativeMarginsParameters.getPtdfBoundaries().size());
-        List<String> ptdfBoundariesStrings = relativeMarginsParameters.getPtdfBoundaries().stream().map(ZoneToZonePtdfDefinition::toString).toList();
+        final List<String> ptdfBoundariesStrings = relativeMarginsParameters.getPtdfBoundaries().stream().map(ZoneToZonePtdfDefinition::toString).toList();
         assertTrue(ptdfBoundariesStrings.contains("{10YBE----------2}-{BE2-XXXXXXXXXXXX}"));
         assertTrue(ptdfBoundariesStrings.contains("{10YES-REE------0}-{ES1-XXXXXXXXXXXX}"));
         assertTrue(ptdfBoundariesStrings.contains("{10YFR-RTE------C}-{FR1-XXXXXXXXXXXX}-{10YBE----------2}+{BE1-XXXXXXXXXXXX}"));
@@ -312,25 +317,24 @@ class RaoParametersServiceTest {
     @Test
     void ptdfBoundariesConcatTest() {
         final VirtualHubsConfiguration virtualHubsConfiguration = new VirtualHubsConfiguration();
-
-        final MarketArea marketAreaFr = createMarketArea(FR, EIC_FR, true, IS_AHC);
+        final MarketArea marketAreaFr = createMarketArea(FR, EIC_FR, true, false);
         final MarketArea marketAreaBe = createMarketArea(BE, EIC_BE, false, true);
-        final MarketArea marketAreaSk = createMarketArea(SK, EIC_SK, true, IS_AHC);
+        final MarketArea marketAreaSk = createMarketArea(SK, EIC_SK, true, false);
         virtualHubsConfiguration.addMarketArea(marketAreaFr);
         virtualHubsConfiguration.addMarketArea(marketAreaBe);
         virtualHubsConfiguration.addMarketArea(marketAreaSk);
-
-        final BorderDirection borderDirectionFrSk = createBorderDirection(FR, SK);
-        virtualHubsConfiguration.addBorderDirection(borderDirectionFrSk);
+        virtualHubsConfiguration.addBorderDirection(createBorderDirection(FR, SK));
+        virtualHubsConfiguration.addVirtualHub(createVirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, NODE_NAME_FR, marketAreaFr, "BE1"));
+        virtualHubsConfiguration.addVirtualHub(createVirtualHub("BE1", "BE1-XXXXXXXXXXXX", false, NODE_NAME_SK, marketAreaBe, "FR1"));
 
         final VirtualHub virtualHubFr = createVirtualHub("FR1", "FR1-XXXXXXXXXXXX", true, NODE_NAME_FR, marketAreaFr, "BE1");
-        final VirtualHub virtualHubBe1 = createVirtualHub("BE1", "BE1-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaBe, "FR1");
+        final VirtualHub virtualHubBe = createVirtualHub("BE1", "BE1-XXXXXXXXXXXX", true, NODE_NAME_SK, marketAreaBe, "FR1");
         virtualHubsConfiguration.addVirtualHub(virtualHubFr);
-        virtualHubsConfiguration.addVirtualHub(virtualHubBe1);
+        virtualHubsConfiguration.addVirtualHub(virtualHubBe);
 
         final RaoParameters raoParameters = new RaoParameters(ReportNode.NO_OP);
         RaoParametersService.setPtdfBoundaries(virtualHubsConfiguration, raoParameters);
-        RelativeMarginsParameters relativeMarginsParameters = raoParameters.getRelativeMarginsParameters().get();
+        final RelativeMarginsParameters relativeMarginsParameters = raoParameters.getRelativeMarginsParameters().get();
 
         assertNotNull(relativeMarginsParameters.getPtdfBoundaries());
         assertEquals(2, relativeMarginsParameters.getPtdfBoundaries().size());
@@ -342,11 +346,11 @@ class RaoParametersServiceTest {
     @Test
     void testEiCode() {
         final VirtualHubsConfiguration virtualHubsConfiguration = new VirtualHubsConfiguration();
-
-        final MarketArea marketAreaDk = createMarketArea("DK1", "DK1-XXXXXXXXXXXX", true, true);
-        final MarketArea marketAreaDe = createMarketArea("DE", "DE-XXXXXXXXXXXXX", true, IS_AHC);
+        final MarketArea marketAreaDk = createMarketArea("DK1", "DK1-XXXXXXXXXXXX", false, true);
+        final MarketArea marketAreaDe = createMarketArea("DE", "DE-XXXXXXXXXXXXX", true, false);
         virtualHubsConfiguration.addMarketArea(marketAreaDk);
         virtualHubsConfiguration.addMarketArea(marketAreaDe);
+        virtualHubsConfiguration.addBorderDirection(createBorderDirection("DK1", "DE"));
 
         final BorderDirection borderDirectionFrSk = createBorderDirection("DK1", "DE");
         virtualHubsConfiguration.addBorderDirection(borderDirectionFrSk);
@@ -388,5 +392,4 @@ class RaoParametersServiceTest {
     private BorderDirection createBorderDirection(final String fromCountry, final String toCountry) {
         return new BorderDirection(fromCountry, toCountry, IS_AHC, IS_S_DAC);
     }
-
 }
