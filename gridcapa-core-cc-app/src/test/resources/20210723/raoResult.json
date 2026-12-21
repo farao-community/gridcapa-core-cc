@@ -13,13 +13,6 @@
         "loop-flow-cost" : 0.0
       }
     },
-    "afterARA" : {
-      "virtualCost" : {
-        "mnec-cost" : 0.0,
-        "sensitivity-failure-cost" : 0.0,
-        "loop-flow-cost" : 0.0
-      }
-    },
     "afterCRA" : {
       "virtualCost" : {
         "mnec-cost" : 0.0,
