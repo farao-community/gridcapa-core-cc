@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>gridcapa-core-cc</artifactId>
-    <version>1.31.1-CELTIC-SNAPSHOT-261218-17015</version>
+    <version>1.31.1-CELTIC-SNAPSHOT-261221-1007</version>
     <packaging>pom</packaging>
 
     <name>GridCapa CORE CC</name>
