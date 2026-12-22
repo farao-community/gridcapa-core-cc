@@ -15,6 +15,7 @@ import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CneProperti
 import com.farao_community.farao.gridcapa_core_cc.app.postprocessing.CoreCCPostProcessingData;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NamingRules;
 import com.farao_community.farao.gridcapa_core_cc.app.util.NetworkUtil;
+import com.farao_community.farao.gridcapa_core_cc.common.services.ItalianBiddingZonesExportPostProcessor;
 import com.farao_community.farao.gridcapa_core_cc.common.services.PisaService;
 import com.farao_community.farao.minio_adapter.starter.MinioAdapter;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -95,8 +96,10 @@ public class FileExporter {
         NetworkUtil.applyActivatedRemedialActionsForState(network, postProcessingData.getRaoResult(), preventiveState);
         applyWorkaround(network, postProcessingData.getVirtualHubsConfiguration().getVirtualHubs());
 
+        final Properties parameters = new Properties();
+        parameters.setProperty("ucte.export.post-processors", ItalianBiddingZonesExportPostProcessor.SERVICE_NAME);
         final MemDataSource memDataSource = new MemDataSource();
-        network.write("UCTE", new Properties(), memDataSource);
+        network.write("UCTE", parameters, memDataSource);
 
         try (final InputStream is = memDataSource.newInputStream("", "uct")) {
             final String networkNewFileName = NamingRules.generateUctFileName(postProcessingData.getRaoRequestInstant(), coreCCRequest.getVersion());

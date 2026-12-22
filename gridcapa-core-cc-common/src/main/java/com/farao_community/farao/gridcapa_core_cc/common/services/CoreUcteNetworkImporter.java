@@ -6,6 +6,8 @@
  */
 package com.farao_community.farao.gridcapa_core_cc.common.services;
 
+import com.powsybl.computation.local.LocalComputationManager;
+import com.powsybl.iidm.network.ImportConfig;
 import com.powsybl.iidm.network.LoadType;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.TieLine;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Properties;
 
 /**
  * @author Baptiste Seguinot {@literal <baptiste.seguinot at rte-france.com}
@@ -40,7 +43,10 @@ public class CoreUcteNetworkImporter {
     }
 
     public Network loadNetwork(final Path path, final List<VirtualHub> virtualHubs) {
-        final Network network = Network.read(path);
+        // TODO Comprendre comment faire mieux pour la définition des propriétés
+        final Properties parameters = new Properties();
+        parameters.setProperty("ucte.import.post-processors", ItalianBiddingZonesImportPostProcessor.SERVICE_NAME);
+        final Network network = Network.read(path, LocalComputationManager.getDefault(), ImportConfig.CACHE.get(), parameters);
         processNetworkForCoreCC(network, virtualHubs);
         return network;
     }
