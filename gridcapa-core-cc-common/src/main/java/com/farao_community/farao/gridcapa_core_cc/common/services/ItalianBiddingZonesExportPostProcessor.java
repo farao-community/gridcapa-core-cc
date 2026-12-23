@@ -41,7 +41,7 @@ public class ItalianBiddingZonesExportPostProcessor implements UcteExportPostPro
     private static final String UNMAPPED = "UNMAPPED";
     private static final String SUMMARY_PREFIX = "Bidding zones grouped in nodes of IT: ";
 
-    public static final String SERVICE_NAME = "order-italian-nodes-by-bidding-zone";
+    public static final String SERVICE_NAME = "sort-italian-nodes-by-bidding-zone-export-post-processor";
 
     @Override
     public String getName() {

@@ -29,6 +29,11 @@ import java.util.Properties;
 @Service
 public class CoreUcteNetworkImporter {
     private static final Logger LOGGER = LoggerFactory.getLogger(CoreUcteNetworkImporter.class);
+    private static final Properties NETWORK_IMPORT_PARAMETERS = new Properties();
+
+    static {
+        NETWORK_IMPORT_PARAMETERS.setProperty("ucte.import.post-processors", ItalianBiddingZonesImportPostProcessor.SERVICE_NAME);
+    }
 
     private final PisaService pisaService;
 
@@ -37,16 +42,13 @@ public class CoreUcteNetworkImporter {
     }
 
     public Network loadNetwork(final String filename, final InputStream inputStream, final List<VirtualHub> virtualHubs) {
-        final Network network = Network.read(filename, inputStream);
+        final Network network = Network.read(filename, inputStream, LocalComputationManager.getDefault(), ImportConfig.CACHE.get(), NETWORK_IMPORT_PARAMETERS);
         processNetworkForCoreCC(network, virtualHubs);
         return network;
     }
 
     public Network loadNetwork(final Path path, final List<VirtualHub> virtualHubs) {
-        // TODO Comprendre comment faire mieux pour la définition des propriétés
-        final Properties parameters = new Properties();
-        parameters.setProperty("ucte.import.post-processors", ItalianBiddingZonesImportPostProcessor.SERVICE_NAME);
-        final Network network = Network.read(path, LocalComputationManager.getDefault(), ImportConfig.CACHE.get(), parameters);
+        final Network network = Network.read(path, LocalComputationManager.getDefault(), ImportConfig.CACHE.get(), NETWORK_IMPORT_PARAMETERS);
         processNetworkForCoreCC(network, virtualHubs);
         return network;
     }

@@ -60,6 +60,11 @@ import static java.lang.String.valueOf;
 public class FileExporter {
     private static final Logger LOGGER = LoggerFactory.getLogger(FileExporter.class);
     private static final String DOMAIN_ID = "10Y1001C--00059P";
+    private static final Properties NETWORK_EXPORT_PARAMETERS = new Properties();
+
+    static {
+        NETWORK_EXPORT_PARAMETERS.setProperty("ucte.export.post-processors", ItalianBiddingZonesExportPostProcessor.SERVICE_NAME);
+    }
 
     @Value("${core-cc-runner.target-process:CORE_CC}")
     private String targetProcess;
@@ -96,10 +101,8 @@ public class FileExporter {
         NetworkUtil.applyActivatedRemedialActionsForState(network, postProcessingData.getRaoResult(), preventiveState);
         applyWorkaround(network, postProcessingData.getVirtualHubsConfiguration().getVirtualHubs());
 
-        final Properties parameters = new Properties();
-        parameters.setProperty("ucte.export.post-processors", ItalianBiddingZonesExportPostProcessor.SERVICE_NAME);
         final MemDataSource memDataSource = new MemDataSource();
-        network.write("UCTE", parameters, memDataSource);
+        network.write("UCTE", NETWORK_EXPORT_PARAMETERS, memDataSource);
 
         try (final InputStream is = memDataSource.newInputStream("", "uct")) {
             final String networkNewFileName = NamingRules.generateUctFileName(postProcessingData.getRaoRequestInstant(), coreCCRequest.getVersion());

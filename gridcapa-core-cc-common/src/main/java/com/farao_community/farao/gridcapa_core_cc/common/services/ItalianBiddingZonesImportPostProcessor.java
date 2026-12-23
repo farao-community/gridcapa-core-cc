@@ -14,6 +14,8 @@ import com.powsybl.ucte.network.UcteCountryCode;
 import com.powsybl.ucte.network.UcteException;
 import com.powsybl.ucte.network.UcteNetwork;
 import com.powsybl.ucte.network.UcteNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -38,8 +40,9 @@ public class ItalianBiddingZonesImportPostProcessor implements UcteImportPostPro
     private static final String LAST_GROUP = "last";
     private static final String INTERNAL_BIDDING_ZONE_PROPERTY = "internalBiddingZone";
     private static final Pattern BZ_INFO_REGEX = Pattern.compile(COMMENTS_REGEX);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ItalianBiddingZonesImportPostProcessor.class);
 
-    public static final String SERVICE_NAME = "italian-bidding-zones-information-import-post-processor";
+    public static final String SERVICE_NAME = "add-bidding-zone-info-to-italian-nodes-import-post-processor";
 
     @Override
     public String getName() {
@@ -61,6 +64,7 @@ public class ItalianBiddingZonesImportPostProcessor implements UcteImportPostPro
 
         BiddingZone currentBiddingZone = Optional.ofNullable(biddingZonesByFirstNode.get(italianNodes.getFirst().getCode().toString()))
                 .orElseThrow(() -> new UcteException("Invalid bidding zone grouping"));
+        int currentBiddingZoneNodesCount = 0;
 
         final Network.BusBreakerView buses = network.getBusBreakerView();
 
@@ -69,8 +73,20 @@ public class ItalianBiddingZonesImportPostProcessor implements UcteImportPostPro
             final BiddingZone nextBiddingZoneOrNull = biddingZonesByFirstNode.get(nodeId);
             if (nextBiddingZoneOrNull != null) {
                 currentBiddingZone = nextBiddingZoneOrNull;
+                currentBiddingZoneNodesCount = 0;
             }
-            buses.getBus(nodeId).setProperty(INTERNAL_BIDDING_ZONE_PROPERTY, currentBiddingZone.name());
+
+            final String biddingZoneName = currentBiddingZone.name();
+            final int biddingZoneExpectedNodeCount = currentBiddingZone.nodeCount();
+            buses.getBus(nodeId).setProperty(INTERNAL_BIDDING_ZONE_PROPERTY, biddingZoneName);
+            currentBiddingZoneNodesCount++;
+
+            if (currentBiddingZoneNodesCount > biddingZoneExpectedNodeCount) {
+                LOGGER.warn(
+                    "Bidding zone {} has reached its expected number of nodes ({}) but the node {} will be added to it anyway",
+                    biddingZoneName, biddingZoneExpectedNodeCount, nodeId
+                );
+            }
         }
     }
 
